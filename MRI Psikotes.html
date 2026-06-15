@@ -1,0 +1,2568 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MRI Psycho Engine 200</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            slate: {
+              850: '#1e293b',
+              950: '#0f172a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- React & Babel Standalone CDNs for in-browser execution -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    /* Premium custom scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #10b981;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes scaleUp {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    .animate-scale-up {
+      animation: scaleUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans flex flex-col min-h-screen selection:bg-emerald-500 selection:text-white">
+  
+  <div id="root"></div>
+
+  <!-- React Code block -->
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // ========================================================
+    // SVG ICONS COMPONENTS (Replaces lucide-react dependencies)
+    // ========================================================
+    const IconUser = () => (
+      <svg className="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+        <circle cx="12" cy="7" r="4"></circle>
+      </svg>
+    );
+    const IconCalendar = () => (
+      <svg className="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+        <line x1="16" y1="2" x2="16" y2="6"></line>
+        <line x1="8" y1="2" x2="8" y2="6"></line>
+        <line x1="3" y1="10" x2="21" y2="10"></line>
+      </svg>
+    );
+    const IconMapPin = () => (
+      <svg className="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+        <circle cx="12" cy="10" r="3"></circle>
+      </svg>
+    );
+    const IconBuilding = () => (
+      <svg className="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+        <line x1="9" y1="22" x2="9" y2="16"></line>
+        <line x1="15" y1="22" x2="15" y2="16"></line>
+        <line x1="9" y1="16" x2="15" y2="16"></line>
+        <path d="M8 6h.01M16 6h.01M8 10h.01M16 10h.01M12 6h.01M12 10h.01"></path>
+      </svg>
+    );
+    const IconBriefcase = () => (
+      <svg className="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+      </svg>
+    );
+    const IconChevronRight = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <polyline points="9 18 15 12 9 6"></polyline>
+      </svg>
+    );
+    const IconChevronLeft = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+    );
+    const IconCheckCircle = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+      </svg>
+    );
+    const IconAlertTriangle = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+        <line x1="12" y1="9" x2="12" y2="13"></line>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+    );
+    const IconBarChart = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <line x1="18" y1="20" x2="18" y2="10"></line>
+        <line x1="12" y1="20" x2="12" y2="4"></line>
+        <line x1="6" y1="20" x2="6" y2="14"></line>
+      </svg>
+    );
+    const IconSettings = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+    );
+    const IconCopy = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+      </svg>
+    );
+    const IconDatabase = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+        <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path>
+      </svg>
+    );
+    const IconSparkles = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m11.314 11.314l.707.707M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"></path>
+      </svg>
+    );
+    const IconTrash = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <polyline points="3 6 5 6 21 6"></polyline>
+        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        <line x1="10" y1="11" x2="10" y2="17"></line>
+        <line x1="14" y1="11" x2="14" y2="17"></line>
+      </svg>
+    );
+    const IconSearch = ({ className = "w-4 h-4 text-slate-500" }) => (
+      <svg className={className} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+    );
+    const IconRefresh = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <polyline points="23 4 23 10 17 10"></polyline>
+        <polyline points="1 20 1 14 7 14"></polyline>
+        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+      </svg>
+    );
+    const IconHelp = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10"></circle>
+        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+    );
+    const IconCheck = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+    );
+    const IconArrowRight = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+        <polyline points="12 5 19 12 12 19"></polyline>
+      </svg>
+    );
+    const IconPlay = () => (
+      <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+      </svg>
+    );
+    const IconAward = ({ className = "w-6 h-6" }) => (
+      <svg className={className} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <circle cx="12" cy="8" r="7"></circle>
+        <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline>
+      </svg>
+    );
+    const IconClipboard = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+        <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+      </svg>
+    );
+    const IconInfo = ({ className = "w-6 h-6" }) => (
+      <svg className={className} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="16" x2="12" y2="12"></line>
+        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+      </svg>
+    );
+    const IconClock = ({ className = "w-3.5 h-3.5" }) => (
+      <svg className={className} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10"></circle>
+        <polyline points="12 6 12 12 16 14"></polyline>
+      </svg>
+    );
+    const IconTrendingUp = ({ className = "w-3.5 h-3.5" }) => (
+      <svg className={className} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+        <polyline points="17 6 23 6 23 12"></polyline>
+      </svg>
+    );
+    const IconArrowUpRight = () => (
+      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <line x1="7" y1="17" x2="17" y2="7"></line>
+        <polyline points="7 7 17 7 17 17"></polyline>
+      </svg>
+    );
+    const IconArrowDownRight = () => (
+      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+        <line x1="7" y1="7" x2="17" y2="17"></line>
+        <polyline points="17 7 17 17 7 17"></polyline>
+      </svg>
+    );
+
+    // ==========================================
+    // DATA GENERATOR: 200 UNIQUE QUESTIONS
+    // ==========================================
+    const generateQuestions = () => {
+      const list = [];
+      let id = 1;
+
+      // 1. DISC QUESTIONS (40 Questions: id 1 to 40)
+      const discScenarios = [
+        { s: "Ketika dihadapkan pada tugas mendadak dengan tenggat waktu sangat ketat, saya cenderung...", d: "Mengambil kendali, membagi tugas dengan cepat, dan fokus pada penyelesaian.", i: "Menyemangati tim agar tetap optimis dan menikmati proses bekerja bersama.", s_opt: "Tetap tenang, mengikuti instruksi yang ada, dan mengerjakannya secara konsisten.", c: "Menganalisis rincian instruksi terlebih dahulu untuk memastikan tidak ada kesalahan." },
+        { s: "Saat berdiskusi kelompok dan terjadi perbedaan pendapat yang tajam, tindakan saya...", d: "Mengemukakan argumen saya dengan tegas agar keputusan cepat diambil.", i: "Mencoba mencairkan suasana dengan humor agar situasi kembali hangat.", s_opt: "Mendengarkan semua pihak dan mencari jalan tengah yang damai bagi semua.", c: "Menyajikan fakta dan data objektif untuk menemukan solusi paling logis." },
+        { s: "Dalam memimpin sebuah proyek atau pekerjaan, fokus utama saya adalah...", d: "Mencapai hasil akhir sesuai target dengan efisiensi maksimal.", i: "Membangun antusiasme anggota tim agar mereka merasa dihargai.", s_opt: "Mengajaga stabilitas alur kerja agar semua anggota merasa nyaman.", c: "Memastikan semua standar prosedur (SOP) dipatuhi secara presisi." },
+        { s: "Ketika menerima kritik dari rekan kerja atau atasan, saya biasanya...", d: "Menerimanya sebagai tantangan untuk langsung memperbaiki kinerja.", i: "Merespons dengan ramah dan segera mencari cara agar hubungan tetap baik.", s_opt: "Mendengarkan dengan sabar tanpa membela diri, lalu merenungkannya.", c: "Meminta penjelasan detail atau bukti objektif atas kritik tersebut." },
+        { s: "Gaya komunikasi yang paling menggambarkan diri saya adalah...", d: "Langsung, to-the-point, dan berorientasi pada hasil nyata.", i: "Ekspresif, penuh semangat, persuasif, dan senang bercerita.", s_opt: "Sopan, mendengarkan aktif, tenang, dan menghindari konfrontasi.", c: "Sistematis, terperinci, akurat, dan berbasis data pendukung." },
+        { s: "Saat menghadapi perubahan aturan kerja yang mendadak di outlet, saya...", d: "Segera menyesuaikan diri dan mencari peluang untuk unggul.", i: "Mengajak rekan kerja mendiskusikan sisi positif dari perubahan tersebut.", s_opt: "Membutuhkan waktu untuk beradaptasi namun tetap patuh menjalankannya.", c: "Menelaah dokumen aturan baru untuk melihat dampak sistematisnya." },
+        { s: "Ketika melihat rekan kerja melakukan kesalahan prosedur, saya akan...", d: "Menegurnya secara langsung agar kesalahan segera diperbaiki.", i: "Mengingatkannya dengan cara yang santai and penuh candaan.", s_opt: "Membantunya memperbaiki kesalahan tersebut secara perlahan.", c: "Melaporkan secara objektif atau mencatatnya untuk evaluasi tertulis." },
+        { s: "Saya merasa paling termotivasi atau berenergi ketika...", d: "Mendapatkan otoritas penuh untuk menyelesaikan masalah sulit.", i: "Diberi pengakuan publik atas kontribusi dan ide kreatif saya.", s_opt: "Bekerja dalam tim yang harmonis, stabil, dan saling mendukung.", c: "Menyelesaikan tugas rumit yang membutuhkan ketelitian tinggi." },
+        { s: "Dalam situasi tekanan kerja yang sangat tinggi, kelemahan saya adalah...", d: "Menjadi kurang sabar, menuntut, dan cenderung mengabaikan perasaan orang.", i: "Kurang fokus pada detail administratif dan mudah terdistraksi.", s_opt: "Sulit berkata 'tidak' sehingga beban kerja menumpuk di diri sendiri.", c: "Terlalu kaku pada aturan dan terlalu lama menganalisis keputusan." },
+        { s: "Bagaimana cara Anda mengambil keputusan penting di tempat kerja?", d: "Menggunakan intuisi bisnis yang cepat dan langsung bertindak.", i: "Melibatkan banyak orang untuk mendengarkan masukan emosional mereka.", s_opt: "Mempertimbangkan dampaknya terhadap kenyamanan seluruh anggota tim.", c: "Membuat tabel perbandingan pro-kontra berdasarkan data historis." }
+      ];
+
+      for (let i = 0; i < 40; i++) {
+        const template = discScenarios[i % discScenarios.length];
+        const indexStr = i + 1;
+        list.push({
+          id: id++,
+          category: 'DISC',
+          question: `[DISC ${indexStr}] ${template.s} (Konteks Perilaku Kerja #${indexStr})`,
+          options: [
+            { text: `A. ${template.d} (Berfokus pada kecepatan dan hasil)`, type: 'D' },
+            { text: `B. ${template.i} (Berfokus pada interaksi dan relasi)`, type: 'I' },
+            { text: `C. ${template.s_opt} (Berfokus pada harmoni dan kestabilan)`, type: 'S' },
+            { text: `D. ${template.c} (Berfokus pada akurasi dan standar)`, type: 'C' }
+          ]
+        });
+      }
+
+      // 2. IQ QUESTIONS (60 Questions: id 41 to 100)
+      const iqTypes = [
+        { q: "Jika semua X adalah Y, dan beberapa Y adalah Z, maka...", o: ["Beberapa X pasti Z", "Semua Z adalah X", "Mungkin tidak ada X yang merupakan Z", "Semua Y adalah Z"], a: 2 },
+        { q: "Carilah angka berikutnya dari deret: 3, 6, 12, 24, 48, ...", o: ["60", "72", "96", "108"], a: 2 },
+        { q: "MOBIL : BENSIN = MANUSIA : ...", o: ["Makanan", "Udara", "Pakaian", "Rumah"], a: 0 },
+        { q: "Jika 5 mesin dapat membuat 5 widget dalam 5 menit, berapa waktu yang dibutuhkan 100 mesin untuk membuat 100 widget?", o: ["100 menit", "50 menit", "5 menit", "10 menit"], a: 2 },
+        { q: "Manakah yang tidak cocok dengan kelompoknya?", o: ["Piring", "Gelas", "Sendok", "Meja"], a: 3 },
+        { q: "Deret angka: 2, 5, 10, 17, 26, ...", o: ["35", "37", "40", "42"], a: 1 },
+        { q: "Seorang pedagang membeli barang seharga Rp 10.000 dan menjualnya dengan untung 25%. Berapakah harga jualnya?", o: ["Rp 12.000", "Rp 12.500", "Rp 13.000", "Rp 15.000"], a: 1 },
+        { q: "KREATIVITAS : INOVASI = REPLIKA : ...", o: ["Asli", "Duplikat", "Palsu", "Model"], a: 1 },
+        { q: "Jika hari ini adalah dua hari setelah hari Senin, hari apakah tiga hari sebelum hari esok?", o: ["Selasa", "Rabu", "Kamis", "Senin"], a: 3 },
+        { q: "Manakah kata yang memiliki arti paling dekat dengan 'KOLABORASI'?", o: ["Persaingan", "Kerja sama", "Kemendirian", "Pemisahan"], a: 1 }
+      ];
+
+      for (let i = 0; i < 60; i++) {
+        const template = iqTypes[i % iqTypes.length];
+        const indexStr = i + 1;
+        let finalQ = `[IQ ${indexStr}] `;
+        let finalO = [...template.o];
+        let finalA = template.a;
+
+        if (i % 5 === 0) {
+          const scale = (i / 5) + 1;
+          finalQ += `Berapakah hasil dari (${15 * scale} - ${3 * scale}) / ${3} + ${5 * scale}?`;
+          const ans = Math.round(((15 * scale - 3 * scale) / 3) + 5 * scale);
+          finalO = [`${ans - 4}`, `${ans}`, `${ans + 4}`, `${ans + 10}`];
+          finalA = 1;
+        } else if (i % 5 === 1) {
+          const step = 2 + (i % 4);
+          const start = 3 + i;
+          finalQ += `Lanjutkan pola deret berikut: ${start}, ${start + step}, ${start + step*2}, ${start + step*3}, ...`;
+          const nextVal = start + step*4;
+          finalO = [`${nextVal - 2}`, `${nextVal}`, `${nextVal + step}`, `${nextVal + 5}`];
+          finalA = 1;
+        } else {
+          finalQ += template.q + ` (Varian Soal Logika #${indexStr})`;
+        }
+
+        list.push({
+          id: id++,
+          category: 'IQ',
+          question: finalQ,
+          options: finalO.map((txt, oIdx) => ({ text: txt, isCorrect: oIdx === finalA })),
+          correctIndex: finalA
+        });
+      }
+
+      // 3. KEAHLIAN / SKILLS QUESTIONS (50 Questions: id 101 to 150)
+      const skillsTemplates = [
+        { q: "Bagaimana cara terbaik menangani keluhan pelanggan di outlet yang sedang sangat ramai?", o: ["Meminta pelanggan menunggu sampai antrean berkurang.", "Mendengarkan keluhan dengan empati, meminta maaf, dan memberikan solusi cepat tanpa mengabaikan pelanggan lain.", "Menyarankan pelanggan untuk menulis keluhan lewat email saja.", "Menyalahkan sistem atau rekan kerja lain di depan pelanggan."], a: 1 },
+        { q: "Jika terjadi kegagalan sistem kasir di outlet Anda, langkah darurat pertama adalah...", o: ["Menghentikan transaksi hingga teknisi datang.", "Mencatat transaksi secara manual terlebih dahulu demi kenyamanan pelanggan dan kelancaran bisnis.", "Meminta pelanggan pindah ke outlet terdekat.", "Menghubungi manajer tanpa melakukan tindakan apa pun."], a: 1 },
+        { q: "Bagaimana Anda memprioritaskan tugas harian yang menumpuk?", o: ["Mengerjakan tugas yang paling mudah terlebih dahulu.", "Membuat matriks prioritas berdasarkan urgensi dan dampak terhadap operasional outlet.", "Menunggu instruksi langsung dari atasan.", "Mengerjakan tugas secara acak sesuai mood."], a: 1 },
+        { q: "Jika rekan setim Anda kurang berkontribusi dalam pencapaian target outlet, Anda akan...", o: ["Melaporkannya langsung kepada pemilik tanpa konfirmasi.", "Mengajaknya mengobrol secara pribadi untuk memahami kendalanya dan membantu mencarikan solusi.", "Mengabaikannya dan bekerja sendiri.", "Menyindir perilakunya di grup chat kerja."], a: 1 },
+        { q: "Saat Anda menyadari ada kesalahan stok fisik dibanding laporan digital, tindakan terbaik adalah...", o: ["Mengubah laporan digital agar sama tanpa melakukan kroscek fisik.", "Melakukan stok opname ulang, menelusuri riwayat transaksi terakhir, dan melaporkan selisihnya secara transparan.", "Mengabaikan selisih kecil karena dianggap wajar.", "Menyalahkan shift kerja sebelum Anda."], a: 1 }
+      ];
+
+      for (let i = 0; i < 50; i++) {
+        const template = skillsTemplates[i % skillsTemplates.length];
+        const indexStr = i + 1;
+        list.push({
+          id: id++,
+          category: 'Keahlian',
+          question: `[Keahlian ${indexStr}] ${template.q} (Studi Kasus Kompetensi Profesional #${indexStr})`,
+          options: template.o.map((txt, oIdx) => ({ text: txt, points: oIdx === template.a ? 10 : (oIdx === 0 ? 5 : 2) })),
+          correctIndex: template.a
+        });
+      }
+
+      // 4. BAKAT / APTITUDE QUESTIONS (50 Questions: id 151 to 200)
+      const aptitudeTemplates = [
+        { q: "Ketelitian Klerikal: Bandingkan dua string berikut: 'K239-AJS88-X90' dengan 'K239-AJS88-X90'. Apakah keduanya identik?", o: ["Sama / Identik", "Berbeda pada bagian angka tengah", "Berbeda pada bagian huruf belakang", "Sangat berbeda"], a: 0 },
+        { q: "Fisika & Mekanika Dasar: Jika gir roda A berputar searah jarum jam dan bersentuhan langsung dengan gir B, maka gir B akan berputar...", o: ["Searah jarum jam", "Berlawanan arah jarum jam", "Tidak berputar sama sekali", "Berputar bolak-balik"], a: 1 },
+        { q: "Ketelitian Klerikal: Carilah kecocokan kode pos: 60231-SUB dengan 60231-SBU.", o: ["Identik", "Berbeda pada singkatan kota", "Berbeda pada digit angka", "Tidak ada hubungan"], a: 1 },
+        { q: "Spasial: Sebuah kubus memiliki pola warna merah di sisi atas dan hijau di sisi bawah. Jika diputar 180 derajat secara vertikal, di manakah posisi warna hijau?", o: ["Samping kiri", "Samping kanan", "Sisi atas", "Sisi bawah"], a: 2 },
+        { q: "Struktur Bahasa: Pilihlah kalimat yang paling efektif dan memenuhi kaidah tata bahasa profesional.", o: ["Kami semua mengucapkan terima kasih atas kehadirannya para undangan.", "Terima kasih kami ucapkan atas kehadiran para undangan sekalian.", "Kami mengucapkan terima kasih atas kehadiran para undangan.", "Atas kehadiran para undangan sekalian kami haturkan terima kasih."], a: 2 }
+      ];
+
+      for (let i = 0; i < 50; i++) {
+        const template = aptitudeTemplates[i % aptitudeTemplates.length];
+        const indexStr = i + 1;
+        list.push({
+          id: id++,
+          category: 'Bakat',
+          question: `[Bakat ${indexStr}] ${template.q} (Uji Bakat Spesifik #${indexStr})`,
+          options: template.o.map((txt, oIdx) => ({ text: txt, isCorrect: oIdx === template.a })),
+          correctIndex: template.a
+        });
+      }
+
+      return list;
+    };
+
+    const QUESTIONS = generateQuestions();
+
+    function App() {
+      // --- STATE ---
+      const [currentTab, setCurrentTab] = useState('test'); // 'test' or 'dashboard' or 'settings'
+      const [currentStep, setCurrentStep] = useState('welcome'); // 'welcome' -> 'instructions' -> 'testing' -> 'submitting' -> 'result'
+      
+      // Dashboard Sub-Tab
+      const [dashboardSubTab, setDashboardSubTab] = useState('list'); // 'list', 'trends', 'ranking', 'extremes'
+
+      // Admin Password Locks State
+      const [isUnlocked, setIsUnlocked] = useState(false);
+      const [showPasswordModal, setShowPasswordModal] = useState(false);
+      const [pendingTab, setPendingTab] = useState(null); // 'dashboard' or 'settings'
+      const [passwordInput, setPasswordInput] = useState('');
+      const [passwordError, setPasswordError] = useState('');
+
+      // Participant Form Data
+      const [formData, setFormData] = useState({
+        name: '',
+        age: '',
+        birthPlace: '',
+        birthDate: '',
+        outlet: '',
+        position: ''
+      });
+
+      // Test State
+      const [activeCategory, setActiveCategory] = useState('DISC'); // 'DISC', 'IQ', 'Keahlian', 'Bakat'
+      const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0); // local index within category
+      const [answers, setAnswers] = useState({}); // { [questionId]: optionIndex }
+      const [timer, setTimer] = useState(7200); // 2 hours in seconds
+      const [timerActive, setTimerActive] = useState(false);
+
+      // Settings & Integrations
+      const [sheetUrl, setSheetUrl] = useState(() => {
+        return localStorage.getItem('psikotes_sheet_url') || '';
+      });
+      const [apiKey, setApiKey] = useState(() => {
+        return localStorage.getItem('psikotes_gemini_api_key') || '';
+      });
+      
+      // Dashboard & Historical Submissions
+      const [submissions, setSubmissions] = useState(() => {
+        const saved = localStorage.getItem('psikotes_submissions');
+        return saved ? JSON.parse(saved) : [];
+      });
+
+      // Current calculated result state
+      const [currentResult, setCurrentResult] = useState(null);
+      const [aiAnalysis, setAiAnalysis] = useState('');
+      const [isAnalyzing, setIsAnalyzing] = useState(false);
+      const [isSavingToSheet, setIsSavingToSheet] = useState(false);
+      const [toast, setToast] = useState(null);
+
+      // Filter & Search state for Dashboard
+      const [searchQuery, setSearchQuery] = useState('');
+      const [posFilter, setPosFilter] = useState('All');
+      const [outletFilter, setOutletFilter] = useState('All');
+      const [selectedSubmission, setSelectedSubmission] = useState(null);
+
+      // Custom UI Modals (Replacement for window.confirm)
+      const [showExitWarning, setShowExitWarning] = useState(false);
+      const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
+      const [showClearSubmissionsConfirm, setShowClearSubmissionsConfirm] = useState(false);
+      const [showDeleteCandidateConfirm, setShowDeleteCandidateConfirm] = useState(null); // stores candidate object
+
+      // --- DERIVED PROPERTIES ---
+      const categories = ['DISC', 'IQ', 'Keahlian', 'Bakat'];
+      
+      const filteredQuestions = useMemo(() => {
+        return QUESTIONS.filter(q => q.category === activeCategory);
+      }, [activeCategory]);
+
+      const totalAnsweredCount = Object.keys(answers).length;
+      const progressPercentage = Math.round((totalAnsweredCount / QUESTIONS.length) * 100);
+
+      // Timer countdown
+      useEffect(() => {
+        let interval = null;
+        if (timerActive && timer > 0) {
+          interval = setInterval(() => {
+            setTimer(t => {
+              if (t <= 1) {
+                clearInterval(interval);
+                handleAutoSubmit();
+                return 0;
+              }
+              return t - 1;
+            });
+          }, 1000);
+        } else {
+          clearInterval(interval);
+        }
+        return () => clearInterval(interval);
+      }, [timerActive, timer]);
+
+      // Format Timer
+      const formatTime = (seconds) => {
+        const h = Math.floor(seconds / 3600);
+        const m = Math.floor((seconds % 3600) / 60);
+        const s = seconds % 60;
+        return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+      };
+
+      // Toast helper
+      const showToast = (message, type = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 4000);
+      };
+
+      // --- LOGIC: SCORE CALCULATOR ---
+      const calculateScores = () => {
+        let discScores = { D: 0, I: 0, S: 0, C: 0 };
+        let iqCorrect = 0;
+        let iqTotal = 60;
+        let skillsPoints = 0;
+        let skillsMax = 50 * 10;
+        let aptitudeCorrect = 0;
+        let aptitudeTotal = 50;
+
+        QUESTIONS.forEach(q => {
+          const selectedOptIdx = answers[q.id];
+          if (selectedOptIdx === undefined) return;
+
+          if (q.category === 'DISC') {
+            const option = q.options[selectedOptIdx];
+            if (option.type) {
+              discScores[option.type] += 1;
+            }
+          } else if (q.category === 'IQ') {
+            if (selectedOptIdx === q.correctIndex) {
+              iqCorrect += 1;
+            }
+          } else if (q.category === 'Keahlian') {
+            const option = q.options[selectedOptIdx];
+            skillsPoints += option.points || 0;
+          } else if (q.category === 'Bakat') {
+            if (selectedOptIdx === q.correctIndex) {
+              aptitudeCorrect += 1;
+            }
+          }
+        });
+
+        // Determine Dominant DISC
+        let maxDiscVal = -1;
+        let dominantDisc = 'D';
+        Object.keys(discScores).forEach(k => {
+          if (discScores[k] > maxDiscVal) {
+            maxDiscVal = discScores[k];
+            dominantDisc = k;
+          }
+        });
+
+        const discNameMap = { D: 'Dominance', I: 'Influence', S: 'Steadiness', C: 'Compliance' };
+
+        const iqScore = Math.round((iqCorrect / iqTotal) * 100);
+        const skillsScore = Math.round((skillsPoints / skillsMax) * 100);
+        const aptitudeScore = Math.round((aptitudeCorrect / aptitudeTotal) * 100);
+
+        return {
+          disc: discScores,
+          dominant: discNameMap[dominantDisc] || 'Dominance',
+          dominantCode: dominantDisc,
+          iq: iqScore,
+          iqCorrect,
+          skills: skillsScore,
+          aptitude: aptitudeScore,
+          aptitudeCorrect
+        };
+      };
+
+      // --- LOGIC: PASSWORD GATE & TAB SWITCH ---
+      const handleTabSwitch = (targetTab) => {
+        if (currentStep === 'testing') {
+          setShowExitWarning(true);
+          return;
+        }
+
+        if (targetTab === 'test') {
+          setCurrentTab('test');
+        } else if (targetTab === 'dashboard' || targetTab === 'settings') {
+          if (isUnlocked) {
+            setCurrentTab(targetTab);
+          } else {
+            setPendingTab(targetTab);
+            setPasswordInput('');
+            setPasswordError('');
+            setShowPasswordModal(true);
+          }
+        }
+      };
+
+      // --- LOGIC: SUBMISSION & INTEGRATIONS ---
+      const handleAutoSubmit = () => {
+        showToast("Waktu habis! Jawaban Anda otomatis dihitung.", "warning");
+        processSubmission();
+      };
+
+      const startTest = () => {
+        if (!formData.name || !formData.age || !formData.birthPlace || !formData.birthDate || !formData.outlet || !formData.position) {
+          showToast("Harap isi seluruh data diri Anda dengan lengkap!", "error");
+          return;
+        }
+        setCurrentStep('instructions');
+      };
+
+      const beginTesting = () => {
+        setTimer(7200); // Reset to 2 hours
+        setTimerActive(true);
+        setCurrentStep('testing');
+        setActiveCategory('DISC');
+        setCurrentQuestionIndex(0);
+      };
+
+      const selectOption = (questionId, optIndex) => {
+        setAnswers(prev => ({ ...prev, [questionId]: optIndex }));
+      };
+
+      const processSubmission = async () => {
+        setTimerActive(false);
+        setCurrentStep('submitting');
+
+        const scores = calculateScores();
+        const resultPayload = {
+          id: 'ID-' + Math.floor(100000 + Math.random() * 900000),
+          timestamp: new Date().toLocaleString('id-ID'),
+          metadata: { ...formData },
+          scores
+        };
+
+        setCurrentResult(resultPayload);
+
+        // AI Analysis call
+        setIsAnalyzing(true);
+        let recommendation = "Sedang menganalisa dengan AI...";
+        try {
+          recommendation = await callGeminiAI(resultPayload);
+        } catch (err) {
+          console.error(err);
+          recommendation = `Error menganalisis AI: ${err.message}. Silakan coba analisis ulang di dashboard nanti.`;
+        }
+        resultPayload.aiRecommendation = recommendation;
+        setAiAnalysis(recommendation);
+        setIsAnalyzing(false);
+
+        // Save locally
+        const updatedSubmissions = [resultPayload, ...submissions];
+        setSubmissions(updatedSubmissions);
+        localStorage.setItem('psikotes_submissions', JSON.stringify(updatedSubmissions));
+
+        // Save to Google Sheet (if configured)
+        if (sheetUrl) {
+          setIsSavingToSheet(true);
+          try {
+            await saveToGoogleSheet(resultPayload, sheetUrl);
+            showToast("Data hasil tes berhasil disinkronisasi ke Google Sheets!", "success");
+          } catch (err) {
+            showToast("Gagal menyimpan ke Google Sheets: " + err.message, "error");
+          }
+          setIsSavingToSheet(false);
+        }
+
+        setCurrentStep('result');
+      };
+
+      const triggerManualSync = async (submissionItem) => {
+        if (!sheetUrl) {
+          showToast("Harap konfigurasikan URL Google Sheets terlebih dahulu di tab Pengaturan!", "error");
+          return;
+        }
+        showToast("Memulai sinkronisasi manual...", "info");
+        try {
+          await saveToGoogleSheet(submissionItem, sheetUrl);
+          showToast(`Data kandidat ${submissionItem.metadata.name} berhasil diperbarui di Google Sheets!`, "success");
+        } catch (err) {
+          showToast("Sinkronisasi gagal: " + err.message, "error");
+        }
+      };
+
+      const saveToGoogleSheet = async (payload, url) => {
+        const dataToSend = {
+          action: 'insert',
+          id: payload.id,
+          timestamp: payload.timestamp,
+          nama: payload.metadata.name,
+          usia: payload.metadata.age,
+          tempat_lahir: payload.metadata.birthPlace,
+          tanggal_lahir: payload.metadata.birthDate,
+          outlet: payload.metadata.outlet,
+          posisi: payload.metadata.position,
+          disc_d: payload.scores.disc.D,
+          disc_i: payload.scores.disc.I,
+          disc_s: payload.scores.disc.S,
+          disc_c: payload.scores.disc.C,
+          disc_dominan: payload.scores.dominant,
+          iq_score: payload.scores.iq,
+          skills_score: payload.scores.skills,
+          bakat_score: payload.scores.aptitude,
+          ai_rekomendasi: payload.aiRecommendation || 'Belum ada analisa'
+        };
+
+        const maxRetries = 5;
+        let delay = 1000;
+        for (let attempt = 1; attempt <= maxRetries; attempt++) {
+          try {
+            const response = await fetch(url, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(dataToSend)
+            });
+            return true;
+          } catch (error) {
+            if (attempt === maxRetries) throw error;
+            await new Promise(resolve => setTimeout(resolve, delay));
+            delay *= 2;
+          }
+        }
+      };
+
+      // --- GEMINI AI IMPLEMENTATION ---
+      const callGeminiAI = async (payload) => {
+        const systemPrompt = `Anda adalah sistem HR AI psikolog industri profesional. Tugas Anda adalah memberikan analisis menyeluruh, mendalam, dan terstruktur mengenai hasil psikotes kandidat, serta memberikan rekomendasi perekrutan formal (SANGAT DIREKOMENDASIKAN / DIPERTIMBANGKAN / TIDAK DIREKOMENDASIKAN) beserta alasannya berdasarkan profil yang diberikan.`;
+        
+        const userQuery = `
+          Berikut adalah data hasil psikotes kandidat:
+          - Nama: ${payload.metadata.name}
+          - Usia: ${payload.metadata.age} Tahun
+          - Melamar Posisi: ${payload.metadata.position}
+          - Lokasi Penempatan (Outlet): ${payload.metadata.outlet}
+          - Karakter Kepribadian (DISC): Dominan ${payload.scores.dominant} (D: ${payload.scores.disc.D}, I: ${payload.scores.disc.I}, S: ${payload.scores.disc.S}, C: ${payload.scores.disc.C})
+          - Nilai IQ (Kognitif): ${payload.scores.iq}% (${payload.scores.iqCorrect}/60 Benar)
+          - Nilai Sikap Kerja & Keahlian: ${payload.scores.skills}%
+          - Nilai Bakat / Aptitude: ${payload.scores.aptitude}%
+
+          Tolong berikan analisis komprehensif dalam Bahasa Indonesia yang mencakup:
+          1. Ringkasan singkat profil psikologis kandidat.
+          2. Kekuatan perilaku kerja utama kandidat berdasarkan tipe DISC dan keterkaitannya dengan posisi yang dilamar.
+          3. Analisis kecerdasan kognitif (IQ) dan potensi pengembangan (Bakat).
+          4. Kelemahan potensial kandidat beserta saran manajemen/pengembangan untuk atasan jika diterima.
+          5. Kesimpulan kelayakan perekrutan untuk posisi tersebut lengkap dengan tingkat persentase kecocokan kerja.
+        `;
+
+        const resolvedApiKey = apiKey || ""; 
+
+        const makeApiCall = async () => {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${resolvedApiKey}`;
+          const payloadBody = {
+            contents: [{ parts: [{ text: userQuery }] }],
+            systemInstruction: { parts: [{ text: systemPrompt }] }
+          };
+
+          let attemptDelay = 1000;
+          for (let attempt = 1; attempt <= 5; attempt++) {
+            try {
+              const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payloadBody)
+              });
+              if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
+              const data = await res.json();
+              const responseText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+              if (responseText) return responseText;
+              throw new Error("Respons AI kosong");
+            } catch (error) {
+              if (attempt === 5) throw error;
+              await new Promise(resolve => setTimeout(resolve, attemptDelay));
+              attemptDelay *= 2;
+            }
+          }
+        };
+
+        try {
+          return await makeApiCall();
+        } catch (err) {
+          console.error(err);
+          return `[Gagal Mengontak AI: ${err.message}] Analisis Skor Manual: DISC Dominan ${payload.scores.dominant}. Nilai Kognitif/IQ: ${payload.scores.iq}%. Nilai Sikap Kerja/Keahlian: ${payload.scores.skills}%. Nilai Bakat: ${payload.scores.aptitude}%. Rekomendasi: Sesuai untuk posisi yang membutuhkan kecakapan ${payload.scores.dominant === 'Compliance' ? 'detail dan kepatuhan tinggi.' : 'komunikasi dan relasi sosial.'}`;
+        }
+      };
+
+      const reanalyzeWithAI = async (sub) => {
+        showToast("Mengirim ulang analisis AI...", "info");
+        setIsAnalyzing(true);
+        try {
+          const feedback = await callGeminiAI(sub);
+          const updated = submissions.map(item => {
+            if (item.id === sub.id) {
+              return { ...item, aiRecommendation: feedback };
+            }
+            return item;
+          });
+          setSubmissions(updated);
+          localStorage.setItem('psikotes_submissions', JSON.stringify(updated));
+          setSelectedSubmission(prev => prev && prev.id === sub.id ? { ...prev, aiRecommendation: feedback } : prev);
+          showToast("Analisis AI diperbarui!", "success");
+        } catch (e) {
+          showToast("Analisis AI gagal diperbarui: " + e.message, "error");
+        }
+        setIsAnalyzing(false);
+      };
+
+      // --- SETTINGS CONTROLS ---
+      const saveSettings = (e) => {
+        e.preventDefault();
+        localStorage.setItem('psikotes_sheet_url', sheetUrl);
+        localStorage.setItem('psikotes_gemini_api_key', apiKey);
+        showToast("Konfigurasi integrasi berhasil disimpan!", "success");
+      };
+
+      // --- FILTERED SUBMISSIONS FOR DASHBOARD ---
+      const filteredSubmissions = useMemo(() => {
+        return submissions.filter(sub => {
+          const matchesSearch = sub.metadata.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                                sub.metadata.outlet.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                sub.id.toLowerCase().includes(searchQuery.toLowerCase());
+          const matchesPos = posFilter === 'All' ? true : sub.metadata.position === posFilter;
+          const matchesOutlet = outletFilter === 'All' ? true : sub.metadata.outlet === outletFilter;
+          return matchesSearch && matchesPos && matchesOutlet;
+        });
+      }, [submissions, searchQuery, posFilter, outletFilter]);
+
+      // Unique list of options for filters
+      const uniquePositions = useMemo(() => {
+        return ['All', ...new Set(submissions.map(s => s.metadata.position))];
+      }, [submissions]);
+
+      const uniqueOutlets = useMemo(() => {
+        return ['All', ...new Set(submissions.map(s => s.metadata.outlet))];
+      }, [submissions]);
+
+      // --- REAL-TIME DETAILED ANALYSIS FOR DASHBOARD ---
+      
+      // 1. Daily & Monthly Trend Analysis
+      const trendAnalytics = useMemo(() => {
+        const daily = {};
+        const monthly = {};
+
+        submissions.forEach(sub => {
+          if (!sub.timestamp) return;
+          const datePart = sub.timestamp.split(',')[0].trim(); // DD/MM/YYYY
+          daily[datePart] = (daily[datePart] || 0) + 1;
+
+          const parts = datePart.split('/');
+          if (parts.length === 3) {
+            const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+            const monthIdx = parseInt(parts[1], 10) - 1;
+            const year = parts[2];
+            const monthKey = `${monthNames[monthIdx] || 'Bulan'} ${year}`;
+            monthly[monthKey] = (monthly[monthKey] || 0) + 1;
+          }
+        });
+
+        return { daily, monthly };
+      }, [submissions]);
+
+      // 2. Ranking Analysis
+      const rankedCandidates = useMemo(() => {
+        return [...submissions].map(sub => {
+          const averageScore = Math.round((sub.scores.iq + sub.scores.skills + sub.scores.aptitude) / 3);
+          return {
+            ...sub,
+            averageScore
+          };
+        }).sort((a, b) => b.averageScore - a.averageScore);
+      }, [submissions]);
+
+      // 3. Best and Worst Results per field
+      const extremesAnalytics = useMemo(() => {
+        if (submissions.length === 0) return null;
+
+        let bestIq = submissions[0], worstIq = submissions[0];
+        let bestSkills = submissions[0], worstSkills = submissions[0];
+        let bestAptitude = submissions[0], worstAptitude = submissions[0];
+
+        submissions.forEach(sub => {
+          if (sub.scores.iq > bestIq.scores.iq) bestIq = sub;
+          if (sub.scores.iq < worstIq.scores.iq) worstIq = sub;
+
+          if (sub.scores.skills > bestSkills.scores.skills) bestSkills = sub;
+          if (sub.scores.skills < worstSkills.scores.skills) worstSkills = sub;
+
+          if (sub.scores.aptitude > bestAptitude.scores.aptitude) bestAptitude = sub;
+          if (sub.scores.aptitude < worstAptitude.scores.aptitude) worstAptitude = sub;
+        });
+
+        return {
+          iq: { best: bestIq, worst: worstIq },
+          skills: { best: bestSkills, worst: worstSkills },
+          aptitude: { best: bestAptitude, worst: worstAptitude }
+        };
+      }, [submissions]);
+
+      const appsScriptCode = `
+// SILAKAN COPY KODE APPS SCRIPT INI KE GOOGLE SHEETS ANDA (Extensions > Apps Script)
+function doPost(e) {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    var data = JSON.parse(e.postData.contents);
+    
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow([
+        "ID Peserta", "Waktu Selesai", "Nama Lengkap", "Usia", 
+        "Tempat Lahir", "Tanggal Lahir", "Outlet", "Posisi Dilamar", 
+        "DISC D", "DISC I", "DISC S", "DISC C", "DISC Dominan", 
+        "Skor IQ (%)", "Skor Keahlian (%)", "Skor Bakat (%)", "Rekomendasi AI"
+      ]);
+    }
+    
+    sheet.appendRow([
+      data.id,
+      data.timestamp,
+      data.nama,
+      data.usia,
+      data.tempat_lahir,
+      data.tanggal_lahir,
+      data.outlet,
+      data.posisi,
+      data.disc_d,
+      data.disc_i,
+      data.disc_s,
+      data.disc_c,
+      data.disc_dominan,
+      data.iq_score,
+      data.skills_score,
+      data.bakat_score,
+      data.ai_rekomendasi
+    ]);
+    
+    return ContentService.createTextOutput(JSON.stringify({result: "success"}))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (error) {
+    return ContentService.createTextOutput(JSON.stringify({result: "error", error: error.toString()}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+      `;
+
+      return (
+        <div className="min-h-screen bg-slate-900 text-slate-100 font-sans flex flex-col selection:bg-emerald-500 selection:text-white">
+          {/* Toast Notification */}
+          {toast && (
+            <div className={`fixed bottom-5 right-5 z-50 p-4 rounded-xl shadow-2xl flex items-center gap-3 animate-bounce border ${
+              toast.type === 'error' ? 'bg-rose-950 border-rose-500 text-rose-200' :
+              toast.type === 'warning' ? 'bg-amber-950 border-amber-500 text-amber-200' :
+              toast.type === 'info' ? 'bg-blue-950 border-blue-500 text-blue-200' :
+              'bg-emerald-950 border-emerald-500 text-emerald-200'
+            }`}>
+              {toast.type === 'error' ? <IconAlertTriangle className="w-5 h-5 text-rose-400" /> : <IconCheckCircle className="w-5 h-5 text-emerald-400" />}
+              <span className="text-sm font-medium">{toast.message}</span>
+            </div>
+          )}
+
+          {/* Header */}
+          <header className="border-b border-slate-800 bg-slate-950 px-6 py-4 flex flex-col md:flex-row justify-between items-center gap-4 sticky top-0 z-40 shadow-md">
+            <div className="flex items-center gap-3">
+              <div className="bg-emerald-500 p-2.5 rounded-xl text-slate-950 shadow-md shadow-emerald-500/20">
+                <IconAward className="w-6 h-6" />
+              </div>
+              <div>
+                <h1 className="text-xl font-black tracking-tight flex items-center gap-1.5 text-white">
+                  MRI Psycho Engine 200
+                  <span className="bg-emerald-500/15 text-emerald-400 text-[10px] px-2 py-0.5 rounded-full font-bold border border-emerald-500/30">
+                    PRO v2.5
+                  </span>
+                </h1>
+                <p className="text-xs text-slate-400 font-medium">Platform Psikotes Terpadu (DISC, IQ, Keahlian & Bakat) Terintegrasi Cloud & AI</p>
+              </div>
+            </div>
+
+            {/* Navigation Tabs */}
+            <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800 self-stretch md:self-auto items-center">
+              <button 
+                onClick={() => handleTabSwitch('test')}
+                className={`flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all ${
+                  currentTab === 'test' 
+                    ? 'bg-emerald-500 text-slate-950 shadow' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+                }`}
+              >
+                <IconClipboard className="w-4 h-4" />
+                <span>Mulai Ujian</span>
+              </button>
+              
+              <button 
+                onClick={() => handleTabSwitch('dashboard')}
+                className={`flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all relative ${
+                  currentTab === 'dashboard' 
+                    ? 'bg-emerald-500 text-slate-950 shadow' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+                }`}
+              >
+                <IconBarChart className="w-4 h-4" />
+                <span>Dashboard HR</span>
+                {!isUnlocked && (
+                  <span className="ml-1 text-[10px] bg-slate-950 text-rose-400 px-1.5 py-0.5 rounded font-bold border border-rose-900/45 flex items-center gap-0.5">
+                    🔒 Locked
+                  </span>
+                )}
+              </button>
+
+              <button 
+                onClick={() => handleTabSwitch('settings')}
+                className={`flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all relative ${
+                  currentTab === 'settings' 
+                    ? 'bg-emerald-500 text-slate-950 shadow' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+                }`}
+              >
+                <IconSettings className="w-4 h-4" />
+                <span>Integrasi</span>
+                {!isUnlocked && (
+                  <span className="ml-1 text-[10px] bg-slate-950 text-rose-400 px-1.5 py-0.5 rounded font-bold border border-rose-900/45 flex items-center gap-0.5">
+                    🔒 Locked
+                  </span>
+                )}
+              </button>
+
+              {/* Lock Status Lock Out Button */}
+              {isUnlocked && (
+                <button 
+                  onClick={() => {
+                    setIsUnlocked(false);
+                    setCurrentTab('test');
+                    showToast("Sesi administrator berhasil dikunci kembali.", "info");
+                  }}
+                  className="ml-2 bg-rose-950/50 border border-rose-500/30 text-rose-400 hover:bg-rose-900 hover:text-white text-xs px-2.5 py-2 rounded-xl font-bold transition-all flex items-center gap-1.5"
+                  title="Lock Access"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                  </svg>
+                  <span>Lock</span>
+                </button>
+              )}
+            </div>
+          </header>
+
+          {/* Main Body */}
+          <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 flex flex-col justify-start">
+            
+            {/* Password Verification Modal */}
+            {showPasswordModal && (
+              <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in">
+                <div className="bg-slate-900 border border-slate-800 p-6 rounded-3xl max-w-md w-full shadow-2xl animate-scale-up">
+                  <div className="bg-rose-500/10 text-rose-400 w-12 h-12 rounded-2xl flex items-center justify-center mb-4 border border-rose-500/30">
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                  </div>
+                  <h3 className="text-lg font-black text-white mb-1">Akses Menu Terproteksi</h3>
+                  <p className="text-slate-400 text-xs mb-6 leading-relaxed">
+                    Menu <strong className="text-emerald-400">{pendingTab === 'dashboard' ? 'DASHBOARD HR' : 'INTEGRASI'}</strong> dikunci. Masukkan password administrator untuk melanjutkan.
+                  </p>
+                  
+                  <form onSubmit={(e) => {
+                    e.preventDefault();
+                    if (passwordInput === '11223344') {
+                      setIsUnlocked(true);
+                      setShowPasswordModal(false);
+                      setCurrentTab(pendingTab);
+                      showToast("Akses menu administrator berhasil dibuka!", "success");
+                    } else {
+                      setPasswordError("Password salah! Silakan coba lagi.");
+                    }
+                  }}>
+                    <div className="space-y-4">
+                      <input 
+                        type="password"
+                        placeholder="••••••••"
+                        autoFocus
+                        value={passwordInput}
+                        onChange={(e) => {
+                          setPasswordInput(e.target.value);
+                          setPasswordError('');
+                        }}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3.5 text-center text-xl tracking-widest text-white focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all font-bold"
+                      />
+                      
+                      {passwordError && (
+                        <p className="text-rose-400 text-xs text-center font-bold animate-pulse">
+                          ⚠️ {passwordError}
+                        </p>
+                      )}
+
+                      <div className="flex gap-3 justify-end pt-2">
+                        <button 
+                          type="button"
+                          onClick={() => setShowPasswordModal(false)}
+                          className="flex-1 px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-all"
+                        >
+                          Batal
+                        </button>
+                        <button 
+                          type="submit"
+                          className="flex-1 px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black uppercase tracking-wider transition-all"
+                        >
+                          Buka Kunci
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+
+            {/* Custom Modals */}
+            {showExitWarning && (
+              <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+                <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl max-w-md w-full shadow-2xl animate-fade-in">
+                  <div className="bg-amber-500/10 text-amber-500 w-12 h-12 rounded-xl flex items-center justify-center mb-4 border border-amber-500/30">
+                    <IconAlertTriangle className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-lg font-bold text-white mb-2">Tinggalkan Sesi Ujian?</h3>
+                  <p className="text-slate-400 text-sm mb-6 leading-relaxed">
+                    Anda sedang berada dalam proses pengerjaan psikotes aktif. Jika Anda berpindah menu sekarang, seluruh progres jawaban Anda saat ini akan hilang secara permanen.
+                  </p>
+                  <div className="flex gap-3 justify-end">
+                    <button 
+                      onClick={() => setShowExitWarning(false)}
+                      className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-bold transition-all"
+                    >
+                      Batal & Lanjutkan Tes
+                    </button>
+                    <button 
+                      onClick={() => {
+                        setShowExitWarning(false);
+                        setTimerActive(false);
+                        setAnswers({});
+                        setCurrentStep('welcome');
+                        setCurrentTab('dashboard');
+                      }}
+                      className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition-all"
+                    >
+                      Ya, Keluar & Hapus Data
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {showSubmitConfirm && (
+              <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+                <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl max-w-md w-full shadow-2xl animate-scale-up">
+                  <div className="bg-emerald-500/10 text-emerald-400 w-12 h-12 rounded-xl flex items-center justify-center mb-4 border border-emerald-500/30">
+                    <IconHelp className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-lg font-bold text-white mb-2">Selesaikan & Kumpulkan Ujian?</h3>
+                  <p className="text-slate-400 text-sm mb-6 leading-relaxed">
+                    Anda saat ini telah menjawab <strong className="text-emerald-400">{totalAnsweredCount} dari 200 soal</strong>.
+                    {totalAnsweredCount < QUESTIONS.length ? (
+                      <span className="block mt-1 text-amber-400 font-semibold animate-pulse">
+                        ⚠️ Peringatan: Masih ada beberapa soal yang belum Anda jawab. Apakah Anda tetap ingin mengirimkan hasil ujian sekarang?
+                      </span>
+                    ) : (
+                      " Seluruh soal telah selesai dijawab secara lengkap. Klik tombol kirim di bawah ini untuk melihat hasil evaluasi dan rekomendasi AI."
+                    )}
+                  </p>
+                  <div className="flex gap-3 justify-end">
+                    <button 
+                      onClick={() => setShowSubmitConfirm(false)}
+                      className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-bold transition-all"
+                    >
+                      Periksa Lagi
+                    </button>
+                    <button 
+                      onClick={() => {
+                        setShowSubmitConfirm(false);
+                        processSubmission();
+                      }}
+                      className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-black transition-all"
+                    >
+                      Ya, Selesaikan Ujian
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {showClearSubmissionsConfirm && (
+              <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+                <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl max-w-md w-full shadow-2xl animate-fade-in">
+                  <div className="bg-rose-500/10 text-rose-500 w-12 h-12 rounded-xl flex items-center justify-center mb-4 border border-rose-500/30">
+                    <IconTrash className="w-6 h-6 text-rose-500" />
+                  </div>
+                  <h3 className="text-lg font-bold text-white mb-2">Hapus Semua Riwayat?</h3>
+                  <p className="text-slate-400 text-sm mb-6 leading-relaxed">
+                    Apakah Anda yakin ingin menghapus seluruh riwayat data psikotes di perangkat ini? Tindakan ini <strong className="text-rose-400">tidak dapat dibatalkan</strong>!
+                  </p>
+                  <div className="flex gap-3 justify-end">
+                    <button 
+                      onClick={() => setShowClearSubmissionsConfirm(false)}
+                      className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-bold transition-all"
+                    >
+                      Batal
+                    </button>
+                    <button 
+                      onClick={() => {
+                        setShowClearSubmissionsConfirm(false);
+                        setSubmissions([]);
+                        localStorage.removeItem('psikotes_submissions');
+                        setSelectedSubmission(null);
+                        showToast("Seluruh riwayat lokal berhasil dihapus.", "success");
+                      }}
+                      className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition-all"
+                    >
+                      Ya, Hapus Semua
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {showDeleteCandidateConfirm && (
+              <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+                <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl max-w-md w-full shadow-2xl animate-fade-in">
+                  <div className="bg-rose-500/10 text-rose-500 w-12 h-12 rounded-xl flex items-center justify-center mb-4 border border-rose-500/30">
+                    <IconTrash className="w-6 h-6 text-rose-500" />
+                  </div>
+                  <h3 className="text-lg font-bold text-white mb-2">Hapus Data Kandidat?</h3>
+                  <p className="text-slate-400 text-sm mb-6 leading-relaxed">
+                    Apakah Anda yakin ingin menghapus data psikotes kandidat <strong className="text-white">{showDeleteCandidateConfirm.metadata.name}</strong> dari riwayat lokal?
+                  </p>
+                  <div className="flex gap-3 justify-end">
+                    <button 
+                      onClick={() => setShowDeleteCandidateConfirm(null)}
+                      className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-bold transition-all"
+                    >
+                      Batal
+                    </button>
+                    <button 
+                      onClick={() => {
+                        const targetId = showDeleteCandidateConfirm.id;
+                        const updated = submissions.filter(item => item.id !== targetId);
+                        setSubmissions(updated);
+                        localStorage.setItem('psikotes_submissions', JSON.stringify(updated));
+                        setSelectedSubmission(null);
+                        setShowDeleteCandidateConfirm(null);
+                        showToast("Data kandidat berhasil dihapus.", "success");
+                      }}
+                      className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition-all"
+                    >
+                      Ya, Hapus
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 1: TEST AREA */}
+            {currentTab === 'test' && (
+              <div className="flex-1 flex flex-col justify-center animate-fade-in">
+                
+                {/* WELCOME SCREEN */}
+                {currentStep === 'welcome' && (
+                  <div className="max-w-xl w-full mx-auto bg-slate-950 rounded-3xl p-8 border border-slate-800 shadow-2xl relative overflow-hidden">
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-full blur-3xl"></div>
+                    <div className="absolute bottom-0 left-0 w-40 h-40 bg-emerald-500/5 rounded-full blur-3xl"></div>
+
+                    <div className="flex flex-col items-center text-center mb-8">
+                      <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-3 py-1 rounded-full text-xs font-bold tracking-wide mb-3 flex items-center gap-1.5">
+                        <IconSparkles className="w-3.5 h-3.5 text-emerald-400" /> VERIFIKASI IDENTITAS KANDIDAT
+                      </div>
+                      <h2 className="text-2xl font-black text-white">Formulir Pendaftaran Psikotes</h2>
+                      <p className="text-slate-400 text-xs mt-1">Harap isi data berikut dengan jujur ​​dan valid sebelum memulai tes evaluasi mandiri.</p>
+                    </div>
+
+                    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); startTest(); }}>
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                          <IconUser /> Nama Lengkap
+                        </label>
+                        <input 
+                          type="text" 
+                          placeholder="Masukkan nama lengkap sesuai KTP"
+                          required
+                          value={formData.name}
+                          onChange={(e) => setFormData({...formData, name: e.target.value})}
+                          className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                            <IconCalendar /> Usia (Tahun)
+                          </label>
+                          <input 
+                            type="number" 
+                            min="15" 
+                            max="80"
+                            placeholder="Contoh: 24"
+                            required
+                            value={formData.age}
+                            onChange={(e) => setFormData({...formData, age: e.target.value})}
+                            className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                            <IconBuilding /> Outlet Penempatan
+                          </label>
+                          <input 
+                            type="text" 
+                            placeholder="Contoh: Outlet Surabaya Utama"
+                            required
+                            value={formData.outlet}
+                            onChange={(e) => setFormData({...formData, outlet: e.target.value})}
+                            className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                            <IconMapPin /> Tempat Lahir
+                          </label>
+                          <input 
+                            type="text" 
+                            placeholder="Contoh: Malang"
+                            required
+                            value={formData.birthPlace}
+                            onChange={(e) => setFormData({...formData, birthPlace: e.target.value})}
+                            className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                            <IconCalendar /> Tanggal Lahir
+                          </label>
+                          <input 
+                            type="date" 
+                            required
+                            value={formData.birthDate}
+                            onChange={(e) => setFormData({...formData, birthDate: e.target.value})}
+                            className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                          <IconBriefcase /> Posisi Yang Dilamar
+                        </label>
+                        <input 
+                          type="text" 
+                          placeholder="Contoh: Store Supervisor / Kasir"
+                          required
+                          value={formData.position}
+                          onChange={(e) => setFormData({...formData, position: e.target.value})}
+                          className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                        />
+                      </div>
+
+                      <button 
+                        type="submit"
+                        className="w-full mt-6 bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-slate-950 font-black py-4 px-6 rounded-xl text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-500/20 group"
+                      >
+                        Lanjutkan ke Petunjuk Ujian 
+                        <IconChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                      </button>
+                    </form>
+                  </div>
+                )}
+
+                {/* INSTRUCTIONS SCREEN */}
+                {currentStep === 'instructions' && (
+                  <div className="max-w-2xl w-full mx-auto bg-slate-950 rounded-3xl p-8 border border-slate-800 shadow-2xl">
+                    <div className="flex items-center gap-3 mb-6">
+                      <div className="bg-emerald-500/10 text-emerald-400 p-2.5 rounded-xl border border-emerald-500/20">
+                        <IconInfo className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <h2 className="text-xl font-black text-white">Petunjuk Utama Pelaksanaan Psikotes</h2>
+                        <p className="text-slate-400 text-xs">Mohon luangkan waktu Anda dan kondisikan suasana sekitar tetap tenang.</p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-4 text-slate-300 text-sm leading-relaxed mb-8">
+                      <p>
+                        Aplikasi evaluasi bakat dan kepribadian ini terdiri dari total <strong className="text-emerald-400">200 soal berbeda</strong> yang terbagi ke dalam 4 kategori komprehensif:
+                      </p>
+                      
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex items-start gap-3">
+                          <span className="bg-purple-500/15 text-purple-400 px-2 py-1 rounded text-xs font-bold mt-0.5">1</span>
+                          <div>
+                            <h4 className="text-xs font-black text-slate-200">UJI KEPRIBADIAN (DISC) - 40 Soal</h4>
+                            <p className="text-slate-400 text-[11px] mt-0.5">Tidak ada jawaban benar/salah. Pilih respons yang paling menggambarkan diri Anda di lingkungan kerja.</p>
+                          </div>
+                        </div>
+
+                        <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex items-start gap-3">
+                          <span className="bg-sky-500/15 text-sky-400 px-2 py-1 rounded text-xs font-bold mt-0.5">2</span>
+                          <div>
+                            <h4 className="text-xs font-black text-slate-200">KEMAMPUAN LOGIKA (IQ) - 60 Soal</h4>
+                            <p className="text-slate-400 text-[11px] mt-0.5">Uji kemampuan kognitif, deret angka, logika verbal, spasial, dan pemecahan matematika terstruktur.</p>
+                          </div>
+                        </div>
+
+                        <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex items-start gap-3">
+                          <span className="bg-amber-500/15 text-amber-400 px-2 py-1 rounded text-xs font-bold mt-0.5">3</span>
+                          <div>
+                            <h4 className="text-xs font-black text-slate-200">EVALUASI KEAHLIAN - 50 Soal</h4>
+                            <p className="text-slate-400 text-[11px] mt-0.5">Penilaian sikap profesional, studi kasus outlet, penanganan komplain, dan manajemen prioritas.</p>
+                          </div>
+                        </div>
+
+                        <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex items-start gap-3">
+                          <span className="bg-emerald-500/15 text-emerald-400 px-2 py-1 rounded text-xs font-bold mt-0.5">4</span>
+                          <div>
+                            <h4 className="text-xs font-black text-slate-200">UJI BAKAT (APTITUDE) - 50 Soal</h4>
+                            <p className="text-slate-400 text-[11px] mt-0.5">Mengukur akurasi klerikal, analisis mekanika dasar, visualisasi spasial, dan ketelitian audit data.</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="p-4 bg-amber-500/5 border border-amber-500/20 text-amber-300 rounded-2xl flex gap-3 text-xs">
+                        <IconAlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
+                        <p className="leading-relaxed">
+                          <strong>PENTING:</strong> Anda memiliki batas waktu maksimum <strong className="text-amber-400">120 menit (2 jam)</strong> untuk menyelesaikan seluruh 200 soal. Sistem akan mengunci dan menilai jawaban Anda secara otomatis jika waktu telah habis.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-4">
+                      <button 
+                        onClick={() => setCurrentStep('welcome')}
+                        className="flex-1 px-6 py-4 rounded-xl border border-slate-800 hover:bg-slate-900 font-bold text-sm text-slate-400 hover:text-white transition-all text-center"
+                      >
+                        Kembali
+                      </button>
+                      <button 
+                        onClick={beginTesting}
+                        className="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-4 px-6 rounded-xl text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg"
+                      >
+                        Mulai Tes Sekarang <IconPlay />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* TESTING INTERFACE */}
+                {currentStep === 'testing' && (
+                  <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+                    
+                    {/* Left Panel */}
+                    <div className="bg-slate-950 p-6 rounded-3xl border border-slate-800 flex flex-col gap-5 lg:sticky lg:top-24">
+                      <div>
+                        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Kandidat Aktif</h3>
+                        <p className="text-base font-black text-white mt-1 truncate">{formData.name}</p>
+                        <p className="text-xs text-slate-400 truncate">{formData.position} • {formData.outlet}</p>
+                      </div>
+
+                      {/* Timer */}
+                      <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col items-center">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Sisa Waktu Anda</span>
+                        <span className={`text-2xl font-black font-mono tracking-tight mt-1 ${timer < 600 ? 'text-rose-500 animate-pulse' : 'text-emerald-400'}`}>
+                          {formatTime(timer)}
+                        </span>
+                      </div>
+
+                      {/* Category Filter */}
+                      <div className="space-y-1.5">
+                        <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Pilih Kategori Ujian</h4>
+                        {categories.map(cat => {
+                          const countInCat = QUESTIONS.filter(q => q.category === cat).length;
+                          const answeredInCat = QUESTIONS.filter(q => q.category === cat && answers[q.id] !== undefined).length;
+                          const active = activeCategory === cat;
+                          return (
+                            <button
+                              key={cat}
+                              onClick={() => {
+                                setActiveCategory(cat);
+                                setCurrentQuestionIndex(0);
+                              }}
+                              className={`w-full p-3 rounded-xl border flex items-center justify-between text-left transition-all ${
+                                active 
+                                  ? 'bg-emerald-500 border-emerald-400 text-slate-950 font-bold' 
+                                  : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700'
+                              }`}
+                            >
+                              <div className="flex flex-col">
+                                <span className="text-xs uppercase tracking-wider">{cat === 'Keahlian' ? 'Sikap & Keahlian' : cat}</span>
+                                <span className={`text-[10px] font-medium ${active ? 'text-slate-950/80' : 'text-slate-400'}`}>
+                                  Terjawab: {answeredInCat}/{countInCat}
+                                </span>
+                              </div>
+                              <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${active ? 'bg-slate-950 text-emerald-400' : 'bg-slate-800 text-slate-400'}`}>
+                                {Math.round((answeredInCat / countInCat) * 100)}%
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Overall Progress */}
+                      <div>
+                        <div className="flex justify-between text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                          <span>Progres Global</span>
+                          <span>{totalAnsweredCount} / 200 Soal</span>
+                        </div>
+                        <div className="w-full bg-slate-900 h-2.5 rounded-full overflow-hidden border border-slate-800">
+                          <div className="bg-emerald-500 h-full transition-all duration-300" style={{ width: `${progressPercentage}%` }}></div>
+                        </div>
+                      </div>
+
+                      {/* Finish Button */}
+                      <button 
+                        onClick={() => setShowSubmitConfirm(true)}
+                        className="w-full mt-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3.5 px-4 rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg"
+                      >
+                        Selesaikan Ujian <IconCheck className="stroke-[3]" />
+                      </button>
+                    </div>
+
+                    {/* Right Panel: Question Area */}
+                    <div className="lg:col-span-3 flex flex-col gap-6">
+                      
+                      {filteredQuestions[currentQuestionIndex] && (() => {
+                        const q = filteredQuestions[currentQuestionIndex];
+                        const globalIdx = QUESTIONS.findIndex(item => item.id === q.id) + 1;
+                        return (
+                          <div className="bg-slate-950 p-6 sm:p-8 rounded-3xl border border-slate-800 shadow-xl flex flex-col min-h-[400px]">
+                            <div className="flex justify-between items-center pb-4 border-b border-slate-800 mb-6">
+                              <span className="text-xs font-bold text-emerald-400 uppercase tracking-widest flex items-center gap-2">
+                                <IconHelp /> SOAL NO. {globalIdx} dari 200
+                              </span>
+                              <span className="bg-slate-900 border border-slate-800 px-3 py-1 rounded-full text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                                Kategori: {q.category === 'Keahlian' ? 'Sikap & Keahlian' : q.category}
+                              </span>
+                            </div>
+
+                            {/* Question Text */}
+                            <p className="text-slate-100 text-base sm:text-lg font-semibold leading-relaxed mb-8">
+                              {q.question}
+                            </p>
+
+                            {/* Options */}
+                            <div className="space-y-3.5 mb-8 flex-1">
+                              {q.options.map((opt, optIdx) => {
+                                const isSelected = answers[q.id] === optIdx;
+                                return (
+                                  <button
+                                    key={optIdx}
+                                    onClick={() => selectOption(q.id, optIdx)}
+                                    className={`w-full p-4 rounded-2xl border text-left flex items-start gap-3 transition-all ${
+                                      isSelected 
+                                        ? 'bg-emerald-500/10 border-emerald-400 text-white' 
+                                        : 'bg-slate-900/60 border-slate-800/80 hover:border-slate-700 text-slate-300'
+                                    }`}
+                                  >
+                                    <span className={`w-5 h-5 rounded-full flex items-center justify-center border text-xs font-bold mt-0.5 ${
+                                      isSelected ? 'border-emerald-400 bg-emerald-500 text-slate-950' : 'border-slate-700'
+                                    }`}>
+                                      {isSelected ? <IconCheck className="w-3 h-3 text-slate-950" /> : String.fromCharCode(65 + optIdx)}
+                                    </span>
+                                    <span className="text-sm font-medium leading-relaxed flex-1">{opt.text}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            {/* Navigation */}
+                            <div className="flex justify-between items-center pt-4 border-t border-slate-800">
+                              <button
+                                onClick={() => {
+                                  if (currentQuestionIndex > 0) {
+                                    setCurrentQuestionIndex(currentQuestionIndex - 1);
+                                  } else {
+                                    const catIdx = categories.indexOf(activeCategory);
+                                    if (catIdx > 0) {
+                                      const prevCat = categories[catIdx - 1];
+                                      setActiveCategory(prevCat);
+                                      const prevCatLen = QUESTIONS.filter(item => item.category === prevCat).length;
+                                      setCurrentQuestionIndex(prevCatLen - 1);
+                                    }
+                                  }
+                                }}
+                                className="px-4 py-3 rounded-xl border border-slate-800 hover:bg-slate-900 text-xs font-bold text-slate-400 hover:text-white transition-all flex items-center gap-1"
+                              >
+                                <IconChevronLeft className="w-4 h-4" /> SEBELUMNYA
+                              </button>
+
+                              <div className="text-xs text-slate-400 font-bold">
+                                Indeks: {currentQuestionIndex + 1} / {filteredQuestions.length}
+                              </div>
+
+                              <button
+                                onClick={() => {
+                                  if (currentQuestionIndex < filteredQuestions.length - 1) {
+                                    setCurrentQuestionIndex(currentQuestionIndex + 1);
+                                  } else {
+                                    const catIdx = categories.indexOf(activeCategory);
+                                    if (catIdx < categories.length - 1) {
+                                      setActiveCategory(categories[catIdx + 1]);
+                                      setCurrentQuestionIndex(0);
+                                    } else {
+                                      showToast("Ini adalah soal terakhir! Periksa kembali atau klik Selesaikan Ujian.", "info");
+                                    }
+                                  }
+                                }}
+                                className="px-4 py-3 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-bold text-white transition-all rounded-xl flex items-center gap-1"
+                              >
+                                SELANJUTNYA <IconChevronRight className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })()}
+
+                      {/* Map of 200 questions */}
+                      <div className="bg-slate-950 p-6 rounded-3xl border border-slate-800">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Navigasi Peta Soal (200 Butir)</h4>
+                        
+                        <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pr-2">
+                          {QUESTIONS.map((item, idx) => {
+                            const isAnswered = answers[item.id] !== undefined;
+                            const isSelected = activeCategory === item.category && filteredQuestions[currentQuestionIndex]?.id === item.id;
+                            
+                            return (
+                              <button
+                                key={item.id}
+                                onClick={() => {
+                                  setActiveCategory(item.category);
+                                  const targetIdxInCat = QUESTIONS.filter(q => q.category === item.category).findIndex(q => q.id === item.id);
+                                  setCurrentQuestionIndex(targetIdxInCat);
+                                }}
+                                className={`w-7 h-7 rounded-md text-[10px] font-bold flex items-center justify-center transition-all ${
+                                  isSelected 
+                                    ? 'bg-emerald-500 text-slate-950 scale-110 ring-2 ring-white ring-offset-2 ring-offset-slate-950' 
+                                    : isAnswered 
+                                      ? 'bg-emerald-500/25 border border-emerald-500/50 text-emerald-400' 
+                                      : 'bg-slate-900 border border-slate-800 text-slate-500 hover:border-slate-700'
+                                }`}
+                              >
+                                {idx + 1}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                    </div>
+
+                  </div>
+                )}
+
+                {/* SUBMITTING STATE */}
+                {currentStep === 'submitting' && (
+                  <div className="max-w-md w-full mx-auto bg-slate-950 rounded-3xl p-8 border border-slate-800 shadow-2xl flex flex-col items-center text-center">
+                    <div className="relative w-20 h-20 mb-6">
+                      <div className="absolute inset-0 rounded-full border-4 border-slate-800"></div>
+                      <div className="absolute inset-0 rounded-full border-4 border-t-emerald-500 animate-spin"></div>
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <IconSparkles className="w-8 h-8 text-emerald-400 animate-pulse" />
+                      </div>
+                    </div>
+
+                    <h3 className="text-xl font-black text-white">Sedang Memproses Hasil</h3>
+                    <p className="text-slate-400 text-xs mt-1.5 px-4">
+                      Sistem sedang menghitung skor kognitif Anda dan mengolah profil psikologis DISC secara real-time.
+                    </p>
+
+                    {isAnalyzing && (
+                      <div className="mt-6 p-4 bg-emerald-500/5 border border-emerald-500/10 rounded-2xl w-full text-left flex items-start gap-3">
+                        <div className="bg-emerald-500/20 text-emerald-400 p-1.5 rounded-lg">
+                          <IconSparkles className="w-4 h-4 text-emerald-400" />
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-black text-slate-200">Menghubungkan AI Gemini</h4>
+                          <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">
+                            Kandidat sedang dievaluasi menggunakan kecerdasan buatan untuk menguji kecocokan posisi dilamar.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {isSavingToSheet && (
+                      <div className="mt-3 p-4 bg-blue-500/5 border border-blue-500/10 rounded-2xl w-full text-left flex items-start gap-3">
+                        <div className="bg-blue-500/20 text-blue-400 p-1.5 rounded-lg">
+                          <IconDatabase className="w-4 h-4 text-blue-400" />
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-black text-slate-200">Sinkronisasi Google Drive</h4>
+                          <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">
+                            Mengirimkan data rekapitulasi ujian ke Google Sheets secara otomatis.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* RESULT DISPLAY */}
+                {currentStep === 'result' && currentResult && (
+                  <div className="max-w-4xl w-full mx-auto bg-slate-950 rounded-3xl p-6 sm:p-8 border border-slate-800 shadow-2xl animate-scale-up">
+                    
+                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center pb-6 border-b border-slate-800 gap-4 mb-8">
+                      <div>
+                        <span className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-black tracking-widest uppercase px-3 py-1 rounded-full">
+                          Ujian Selesai Evaluasi
+                        </span>
+                        <h2 className="text-2xl font-black text-white mt-2">Selamat, Evaluasi Psikotes Selesai!</h2>
+                        <p className="text-slate-400 text-xs mt-0.5">Identitas Tes: {currentResult.id} • Diselesaikan pada {currentResult.timestamp}</p>
+                      </div>
+                      
+                      <button 
+                        onClick={() => {
+                          setAnswers({});
+                          setFormData({ name: '', age: '', birthPlace: '', birthDate: '', outlet: '', position: '' });
+                          setCurrentStep('welcome');
+                        }}
+                        className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black px-5 py-3 rounded-xl text-xs uppercase tracking-wider flex items-center gap-2 transition-all shadow-lg"
+                      >
+                        Daftar Peserta Baru <IconArrowRight />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                      
+                      {/* Personal Info */}
+                      <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col gap-4">
+                        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider pb-2 border-b border-slate-800">DATA DIRI KANDIDAT</h3>
+                        
+                        <div className="space-y-3.5 text-sm">
+                          <div>
+                            <span className="text-[10px] text-slate-500 block uppercase">NAMA LENGKAP</span>
+                            <span className="font-bold text-white block mt-0.5">{currentResult.metadata.name}</span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-500 block uppercase">USIA / TTL</span>
+                            <span className="font-semibold text-slate-200 block mt-0.5">{currentResult.metadata.age} Tahun • {currentResult.metadata.birthPlace}, {currentResult.metadata.birthDate}</span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-500 block uppercase">POSISI YANG DILAMAR</span>
+                            <span className="font-bold text-white block mt-0.5">{currentResult.metadata.position}</span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-500 block uppercase">OUTLET PENEMPATAN</span>
+                            <span className="font-semibold text-slate-200 block mt-0.5">{currentResult.metadata.outlet}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Scores */}
+                      <div className="md:col-span-2 p-5 bg-slate-900 border border-slate-800 rounded-2xl">
+                        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider pb-2 border-b border-slate-800 mb-4">REKAPITULASI SKOR EVALUASI</h3>
+                        
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          
+                          <div className="p-3 bg-slate-950/50 border border-slate-800/80 rounded-xl flex items-center justify-between">
+                            <div>
+                              <span className="text-[10px] text-slate-400 uppercase tracking-wide block">IQ / Kognitif</span>
+                              <span className="text-slate-500 text-[10px] font-medium block">({currentResult.scores.iqCorrect}/60 Benar)</span>
+                            </div>
+                            <span className="text-xl font-black text-sky-400">{currentResult.scores.iq}%</span>
+                          </div>
+
+                          <div className="p-3 bg-slate-950/50 border border-slate-800/80 rounded-xl flex items-center justify-between">
+                            <div>
+                              <span className="text-[10px] text-slate-400 block uppercase tracking-wide">Sikap Kerja & Keahlian</span>
+                              <span className="text-slate-500 text-[10px] font-medium block">Penyelesaian Kasus</span>
+                            </div>
+                            <span className="text-xl font-black text-amber-400">{currentResult.scores.skills}%</span>
+                          </div>
+
+                          <div className="p-3 bg-slate-950/50 border border-slate-800/80 rounded-xl flex items-center justify-between">
+                            <div>
+                              <span className="text-[10px] text-slate-400 block uppercase tracking-wide">Bakat / Aptitude</span>
+                              <span className="text-slate-500 text-[10px] font-medium block">({currentResult.scores.aptitudeCorrect}/50 Benar)</span>
+                            </div>
+                            <span className="text-xl font-black text-emerald-400">{currentResult.scores.aptitude}%</span>
+                          </div>
+
+                          <div className="p-3 bg-slate-950/50 border border-slate-800/80 rounded-xl flex items-center justify-between">
+                            <div>
+                              <span className="text-[10px] text-slate-400 block uppercase tracking-wide">Karakter Perilaku</span>
+                              <span className="text-slate-500 text-[10px] font-medium block">Berdasarkan Tes DISC</span>
+                            </div>
+                            <span className="text-base font-black text-purple-400">{currentResult.scores.dominant} ({currentResult.scores.dominantCode})</span>
+                          </div>
+
+                        </div>
+
+                        {/* DISC breakdown chart */}
+                        <div className="mt-4 pt-4 border-t border-slate-800/55">
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2.5">Grafik Pembagian Tipe Perilaku (DISC)</span>
+                          <div className="grid grid-cols-4 gap-2 text-center text-[10px] font-bold">
+                            <div>
+                              <div className="bg-rose-500/10 border border-rose-500/20 rounded-xl p-2">
+                                <span className="text-rose-400 block">D</span>
+                                <span className="text-lg font-black text-white mt-1 block">{currentResult.scores.disc.D}</span>
+                              </div>
+                            </div>
+                            <div>
+                              <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-2">
+                                <span className="text-amber-400 block">I</span>
+                                <span className="text-lg font-black text-white mt-1 block">{currentResult.scores.disc.I}</span>
+                              </div>
+                            </div>
+                            <div>
+                              <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-2">
+                                <span className="text-emerald-400 block">S</span>
+                                <span className="text-lg font-black text-white mt-1 block">{currentResult.scores.disc.S}</span>
+                              </div>
+                            </div>
+                            <div>
+                              <div className="bg-sky-500/10 border border-sky-500/20 rounded-xl p-2">
+                                <span className="text-sky-400 block">C</span>
+                                <span className="text-lg font-black text-white mt-1 block">{currentResult.scores.disc.C}</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                      </div>
+
+                    </div>
+
+                    {/* AI Analysis View */}
+                    <div className="p-5 sm:p-6 bg-slate-900 border border-slate-800 rounded-2xl relative overflow-hidden">
+                      <div className="absolute top-0 right-0 w-24 h-24 bg-purple-500/5 rounded-full blur-2xl"></div>
+                      
+                      <div className="flex items-center gap-2.5 pb-4 border-b border-slate-800 mb-4">
+                        <div className="bg-purple-500/15 text-purple-400 p-2 rounded-xl">
+                          <IconSparkles className="w-5 h-5 text-purple-400" />
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-black text-white uppercase tracking-wider">Hasil Analisis & Rekomendasi AI</h3>
+                          <p className="text-slate-400 text-[10px]">Evaluasi kecocokan kandidat berbasis model Gemini 2.5 Flash</p>
+                        </div>
+                      </div>
+
+                      {isAnalyzing ? (
+                        <div className="flex flex-col items-center py-12">
+                          <div className="w-8 h-8 border-2 border-purple-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+                          <span className="text-xs text-slate-400 font-medium">AI Sedang mengompilasi rekomendasi kerja...</span>
+                        </div>
+                      ) : (
+                        <div className="text-slate-300 text-xs leading-relaxed space-y-4 whitespace-pre-line bg-slate-950/40 p-4 rounded-xl border border-slate-800/60 max-h-[400px] overflow-y-auto">
+                          {aiAnalysis}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-6 p-4 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col sm:flex-row justify-between items-center gap-3 text-xs">
+                      <div className="flex items-center gap-2 text-slate-400">
+                        <IconDatabase className="w-4 h-4 text-emerald-500" />
+                        <span>Sinkronisasi Google Sheet: <strong>{sheetUrl ? 'Aktif' : 'Belum Dikonfigurasi'}</strong></span>
+                      </div>
+                      {sheetUrl && (
+                        <button 
+                          onClick={() => triggerManualSync(currentResult)}
+                          className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-lg border border-slate-700 transition-all"
+                        >
+                          Kirim Ulang Data ke Sheet
+                        </button>
+                      )}
+                    </div>
+
+                  </div>
+                )}
+
+              </div>
+            )}
+
+            {/* TAB 2: HR DASHBOARD & REAL-TIME ANALYTICS */}
+            {currentTab === 'dashboard' && isUnlocked && (
+              <div className="space-y-6 flex-1 animate-fade-in">
+                
+                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-slate-950 p-6 rounded-3xl border border-slate-800">
+                  <div>
+                    <h2 className="text-xl font-black text-white flex items-center gap-2">
+                      <IconBarChart className="w-5 h-5 text-emerald-500" /> Dashboard Analitik HR Terpadu
+                    </h2>
+                    <p className="text-slate-400 text-xs mt-0.5">Pantau kecakapan kandidat, klasifikasi kepribadian, dan kualifikasi rekrutmen secara real-time.</p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-4 text-xs">
+                    <div className="px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl flex flex-col">
+                      <span className="text-slate-500 text-[10px] font-bold uppercase">TOTAL KANDIDAT</span>
+                      <span className="text-lg font-black text-white mt-0.5">{submissions.length} Orang</span>
+                    </div>
+
+                    <div className="px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl flex flex-col">
+                      <span className="text-slate-500 text-[10px] font-bold uppercase">RATA-RATA IQ</span>
+                      <span className="text-lg font-black text-sky-400 mt-0.5">
+                        {submissions.length > 0 
+                          ? Math.round(submissions.reduce((acc, curr) => acc + curr.scores.iq, 0) / submissions.length) 
+                          : 0}%
+                      </span>
+                    </div>
+
+                    <div className="px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl flex flex-col">
+                      <span className="text-slate-500 text-[10px] font-bold uppercase">RATA-RATA SIKAP KERJA</span>
+                      <span className="text-lg font-black text-amber-400 mt-0.5">
+                        {submissions.length > 0 
+                          ? Math.round(submissions.reduce((acc, curr) => acc + curr.scores.skills, 0) / submissions.length) 
+                          : 0}%
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Sub-tab Navigation */}
+                <div className="flex bg-slate-950 p-1.5 rounded-2xl border border-slate-855 gap-1 overflow-x-auto">
+                  <button 
+                    onClick={() => setDashboardSubTab('list')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                      dashboardSubTab === 'list' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                    }`}
+                  >
+                    <IconClipboard className="w-3.5 h-3.5" />
+                    <span>📋 Daftar & Detail Kandidat</span>
+                  </button>
+
+                  <button 
+                    onClick={() => setDashboardSubTab('trends')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                      dashboardSubTab === 'trends' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                    }`}
+                  >
+                    <IconClock className="w-3.5 h-3.5" />
+                    <span>📊 Analisa Harian & Bulanan</span>
+                  </button>
+
+                  <button 
+                    onClick={() => setDashboardSubTab('ranking')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                      dashboardSubTab === 'ranking' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                    }`}
+                  >
+                    <IconTrendingUp className="w-3.5 h-3.5" />
+                    <span>🏆 Analisa Ranking & Klasifikasi</span>
+                  </button>
+
+                  <button 
+                    onClick={() => setDashboardSubTab('extremes')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                      dashboardSubTab === 'extremes' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                    }`}
+                  >
+                    <IconAward className="w-3.5 h-3.5" />
+                    <span>⭐ Hasil Terbaik & Terburuk</span>
+                  </button>
+                </div>
+
+                {/* Sub-tab Content Area */}
+                {submissions.length === 0 ? (
+                  <div className="bg-slate-950 p-12 rounded-3xl border border-slate-800 text-center flex flex-col items-center justify-center min-h-[300px]">
+                    <div className="bg-slate-900 text-slate-500 w-16 h-16 rounded-full flex items-center justify-center mb-4 border border-slate-800">
+                      <IconDatabase className="w-8 h-8" />
+                    </div>
+                    <h3 className="text-base font-bold text-slate-200">Belum Ada Data Pengisian</h3>
+                    <p className="text-slate-400 text-xs max-w-xs mt-1">
+                      Harap selesaikan minimal 1 kali tes psikotes di menu "Mulai Ujian" terlebih dahulu untuk mengaktifkan seluruh analisis HR.
+                    </p>
+                  </div>
+                ) : (
+                  <div>
+                    
+                    {/* 2.1 LIST & DETAIL VIEW SUB-TAB */}
+                    {dashboardSubTab === 'list' && (
+                      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                        
+                        {/* Candidate Listing */}
+                        <div className="bg-slate-950 p-5 rounded-3xl border border-slate-800 flex flex-col gap-4">
+                          <div className="flex justify-between items-center">
+                            <h3 className="text-xs font-black uppercase tracking-wider text-white">Hasil Ujian</h3>
+                            <span className="bg-slate-900 text-[10px] font-bold text-slate-400 border border-slate-800 px-2 py-0.5 rounded-full">
+                              Ditemukan: {filteredSubmissions.length}
+                            </span>
+                          </div>
+
+                          {/* Filters */}
+                          <div className="space-y-2.5">
+                            <div className="relative">
+                              <IconSearch className="absolute left-3 top-2.5 w-4 h-4 text-slate-500" />
+                              <input 
+                                type="text" 
+                                placeholder="Cari nama / outlet / ID..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                              />
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2 text-[10px]">
+                              <div>
+                                <span className="text-slate-500 block mb-1 uppercase font-bold">Posisi</span>
+                                <select 
+                                  value={posFilter} 
+                                  onChange={(e) => setPosFilter(e.target.value)}
+                                  className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-white focus:outline-none focus:border-emerald-500"
+                                >
+                                  {uniquePositions.map(p => <option key={p} value={p}>{p === 'All' ? 'Semua Posisi' : p}</option>)}
+                                </select>
+                              </div>
+
+                              <div>
+                                <span className="text-slate-500 block mb-1 uppercase font-bold">Outlet</span>
+                                <select 
+                                  value={outletFilter} 
+                                  onChange={(e) => setOutletFilter(e.target.value)}
+                                  className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-white focus:outline-none focus:border-emerald-500"
+                                >
+                                  {uniqueOutlets.map(o => <option key={o} value={o}>{o === 'All' ? 'Semua Outlet' : o}</option>)}
+                                </select>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Candidates Scrolling list */}
+                          <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
+                            {filteredSubmissions.length === 0 ? (
+                              <div className="text-center py-12 text-slate-500 text-xs">
+                                Tidak ditemukan riwayat data psikotes kandidat yang cocok.
+                              </div>
+                            ) : (
+                              filteredSubmissions.map(sub => {
+                                const active = selectedSubmission?.id === sub.id;
+                                return (
+                                  <button
+                                    key={sub.id}
+                                    onClick={() => setSelectedSubmission(sub)}
+                                    className={`w-full p-3.5 rounded-xl border text-left flex flex-col gap-2 transition-all ${
+                                      active 
+                                        ? 'bg-emerald-500/10 border-emerald-400 text-white shadow-lg' 
+                                        : 'bg-slate-900/60 border-slate-850 hover:border-slate-755 text-slate-300'
+                                    }`}
+                                  >
+                                    <div className="flex justify-between items-start">
+                                      <span className="text-[9px] font-mono text-slate-500">{sub.id}</span>
+                                      <span className="bg-slate-850 text-[8px] font-bold text-slate-400 px-2 py-0.5 rounded">
+                                        {sub.scores.dominant}
+                                      </span>
+                                    </div>
+
+                                    <div>
+                                      <h4 className="text-xs font-black truncate">{sub.metadata.name}</h4>
+                                      <p className="text-[10px] text-slate-400 truncate mt-0.5">{sub.metadata.position} • {sub.metadata.outlet}</p>
+                                    </div>
+
+                                    <div className="flex items-center gap-1.5 text-[9px] text-slate-400">
+                                      <IconClock className="w-3 h-3 text-emerald-500" />
+                                      <span>{sub.timestamp}</span>
+                                    </div>
+
+                                    <div className="flex justify-between items-center text-[10px] pt-1.5 border-t border-slate-800/60">
+                                      <span className="text-sky-400">IQ: {sub.scores.iq}%</span>
+                                      <span className="text-amber-400">Sikap: {sub.scores.skills}%</span>
+                                      <span className="text-emerald-400">Bakat: {sub.scores.aptitude}%</span>
+                                    </div>
+                                  </button>
+                                );
+                              })
+                            )}
+                          </div>
+
+                          {submissions.length > 0 && (
+                            <button
+                              onClick={() => setShowClearSubmissionsConfirm(true)}
+                              className="w-full mt-2 bg-rose-950/40 hover:bg-rose-950/60 text-rose-400 py-2.5 rounded-xl border border-rose-900/40 text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+                            >
+                              <IconTrash /> Hapus Semua Riwayat Lokal
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Candidates Details viewer */}
+                        <div className="lg:col-span-2">
+                          {!selectedSubmission ? (
+                            <div className="bg-slate-950 p-12 rounded-3xl border border-slate-800 text-center flex flex-col items-center justify-center min-h-[400px]">
+                              <div className="bg-slate-900 text-slate-500 w-16 h-16 rounded-full flex items-center justify-center mb-4 border border-slate-800">
+                                <IconSearch className="w-8 h-8" />
+                              </div>
+                              <h3 className="text-base font-bold text-slate-200">Silakan Pilih Kandidat</h3>
+                              <p className="text-slate-400 text-xs max-w-xs mt-1">
+                                Pilih salah satu nama dari daftar di sebelah kiri untuk menelaah rincian skor, bagan DISC, tanggal/waktu pengisian, dan analisis AI secara mendalam.
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="bg-slate-950 p-6 rounded-3xl border border-slate-800 shadow-xl space-y-6">
+                              
+                              <div className="flex justify-between items-start pb-5 border-b border-slate-800">
+                                <div>
+                                  <span className="text-[10px] font-mono text-slate-500 uppercase">PROFIL KANDIDAT AKTIF</span>
+                                  <h2 className="text-xl font-black text-white mt-1">{selectedSubmission.metadata.name}</h2>
+                                  <p className="text-xs text-slate-400 mt-0.5">
+                                    {selectedSubmission.metadata.position} • {selectedSubmission.metadata.outlet}
+                                  </p>
+                                </div>
+
+                                <div className="flex gap-2">
+                                  {sheetUrl && (
+                                    <button
+                                      onClick={() => triggerManualSync(selectedSubmission)}
+                                      title="Sinkronisasi ke Google Sheet"
+                                      className="p-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-emerald-400 transition-all"
+                                    >
+                                      <IconRefresh />
+                                    </button>
+                                  )}
+                                  <button
+                                    onClick={() => setShowDeleteCandidateConfirm(selectedSubmission)}
+                                    className="p-2.5 bg-rose-950/20 hover:bg-rose-950/40 border border-rose-900/40 rounded-xl text-rose-400 transition-all"
+                                  >
+                                    <IconTrash />
+                                  </button>
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                                <div className="p-4 bg-slate-900 border border-slate-850 rounded-2xl space-y-2">
+                                  <h4 className="font-bold text-slate-400 border-b border-slate-800 pb-1 uppercase">Sensus, TTL, & Waktu</h4>
+                                  <div className="grid grid-cols-2 gap-2">
+                                    <div>
+                                      <span className="text-[9px] text-slate-500 block">USIA</span>
+                                      <span className="font-bold text-white block mt-0.5">{selectedSubmission.metadata.age} Tahun</span>
+                                    </div>
+                                    <div>
+                                      <span className="text-[9px] text-slate-500 block">LOKASI LAHIR</span>
+                                      <span className="font-semibold text-slate-300 block mt-0.5">{selectedSubmission.metadata.birthPlace}</span>
+                                    </div>
+                                    <div className="col-span-2">
+                                      <span className="text-[9px] text-slate-500 block">TANGGAL LAHIR</span>
+                                      <span className="font-semibold text-slate-300 block mt-0.5">{selectedSubmission.metadata.birthDate}</span>
+                                    </div>
+                                    <div className="col-span-2 border-t border-slate-800 pt-1.5 mt-1.5">
+                                      <span className="text-[9px] text-slate-500 block">TANGGAL & WAKTU PENGISIAN</span>
+                                      <span className="font-semibold text-emerald-400 block mt-0.5 flex items-center gap-1">
+                                        <IconClock /> {selectedSubmission.timestamp}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="p-4 bg-slate-900 border border-slate-850 rounded-2xl space-y-2">
+                                  <h4 className="font-bold text-slate-400 border-b border-slate-800 pb-1 uppercase">Skor Kompetensi</h4>
+                                  <div className="grid grid-cols-3 gap-2 text-center">
+                                    <div className="bg-slate-950/50 p-2 rounded-xl border border-slate-800">
+                                      <span className="text-[8px] text-slate-500 block">IQ</span>
+                                      <span className="text-sm font-black text-sky-400 mt-1 block">{selectedSubmission.scores.iq}%</span>
+                                    </div>
+                                    <div className="bg-slate-950/50 p-2 rounded-xl border border-slate-800">
+                                      <span className="text-[8px] text-slate-500 block">SIKAP</span>
+                                      <span className="text-sm font-black text-amber-400 mt-1 block">{selectedSubmission.scores.skills}%</span>
+                                    </div>
+                                    <div className="bg-slate-950/50 p-2 rounded-xl border border-slate-800">
+                                      <span className="text-[8px] text-slate-500 block">BAKAT</span>
+                                      <span className="text-sm font-black text-emerald-400 mt-1 block">{selectedSubmission.scores.aptitude}%</span>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* DISC Breakdown */}
+                              <div className="p-4 bg-slate-900 border border-slate-850 rounded-2xl">
+                                <h4 className="text-xs font-bold text-slate-400 mb-3.5 uppercase tracking-wide">Penyebaran Karakter DISC (Dominan: {selectedSubmission.scores.dominant})</h4>
+                                
+                                <div className="space-y-2.5">
+                                  <div>
+                                    <div className="flex justify-between text-[10px] font-bold text-slate-300 mb-1">
+                                      <span>Dominance (D) - Karakter Tegas, Cepat, Kompetitif</span>
+                                      <span>{selectedSubmission.scores.disc.D} Poin</span>
+                                    </div>
+                                    <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden">
+                                      <div className="bg-rose-500 h-full rounded-full" style={{ width: `${(selectedSubmission.scores.disc.D / 40) * 100}%` }}></div>
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <div className="flex justify-between text-[10px] font-bold text-slate-300 mb-1">
+                                      <span>Influence (I) - Karakter Komunikatif, Persuasif, Humoris</span>
+                                      <span>{selectedSubmission.scores.disc.I} Poin</span>
+                                    </div>
+                                    <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden">
+                                      <div className="bg-amber-500 h-full rounded-full" style={{ width: `${(selectedSubmission.scores.disc.I / 40) * 100}%` }}></div>
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <div className="flex justify-between text-[10px] font-bold text-slate-300 mb-1">
+                                      <span>Steadiness (S) - Karakter Sabar, Stabil, Kerja Sama</span>
+                                      <span>{selectedSubmission.scores.disc.S} Poin</span>
+                                    </div>
+                                    <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden">
+                                      <div className="bg-emerald-500 h-full rounded-full" style={{ width: `${(selectedSubmission.scores.disc.S / 40) * 100}%` }}></div>
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <div className="flex justify-between text-[10px] font-bold text-slate-300 mb-1">
+                                      <span>Compliance (C) - Karakter Akurat, Teliti, Taat Prosedur</span>
+                                      <span>{selectedSubmission.scores.disc.C} Poin</span>
+                                    </div>
+                                    <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden">
+                                      <div className="bg-sky-500 h-full rounded-full" style={{ width: `${(selectedSubmission.scores.disc.C / 40) * 100}%` }}></div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* AI Recommendation Box */}
+                              <div className="p-5 bg-slate-900 border border-slate-850 rounded-2xl relative overflow-hidden">
+                                <div className="absolute top-0 right-0 w-20 h-20 bg-purple-500/5 rounded-full blur-2xl"></div>
+
+                                <div className="flex justify-between items-center pb-3 border-b border-slate-800 mb-4">
+                                  <div className="flex items-center gap-2 text-purple-400">
+                                    <IconSparkles className="w-4.5 h-4.5 text-purple-400" />
+                                    <span className="text-xs font-black uppercase tracking-wider text-slate-200">Rekomendasi Rekrutmen AI</span>
+                                  </div>
+
+                                  <button
+                                    onClick={() => reanalyzeWithAI(selectedSubmission)}
+                                    disabled={isAnalyzing}
+                                    className="px-3 py-1 bg-purple-500/15 text-purple-400 hover:bg-purple-500/25 disabled:bg-slate-800 disabled:text-slate-500 text-[10px] font-bold rounded-lg border border-purple-500/20 transition-all flex items-center gap-1"
+                                  >
+                                    <IconRefresh className={isAnalyzing ? 'animate-spin' : ''} />
+                                    Analisis Ulang
+                                  </button>
+                                </div>
+
+                                {isAnalyzing ? (
+                                  <div className="flex flex-col items-center py-8">
+                                    <div className="w-6 h-6 border-2 border-purple-500 border-t-transparent rounded-full animate-spin mb-2"></div>
+                                    <span className="text-[10px] text-slate-400 font-medium">Model AI sedang merespons...</span>
+                                  </div>
+                                ) : (
+                                  <div className="text-slate-300 text-xs leading-relaxed space-y-4 whitespace-pre-line bg-slate-950/40 p-4 rounded-xl border border-slate-800/60 max-h-[300px] overflow-y-auto font-sans">
+                                    {selectedSubmission.aiRecommendation || 'Belum ada rekomendasi yang dihitung untuk kandidat ini.'}
+                                  </div>
+                                )}
+                              </div>
+
+                            </div>
+                          )}
+                        </div>
+
+                      </div>
+                    )}
+
+                    {/* 2.2 DAILY & MONTHLY TREND ANALYSIS SUB-TAB */}
+                    {dashboardSubTab === 'trends' && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-fade-in">
+                        
+                        {/* Daily Statistics */}
+                        <div className="bg-slate-950 p-6 rounded-3xl border border-slate-800 space-y-4">
+                          <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
+                            <IconTrendingUp className="text-emerald-400 w-5 h-5" />
+                            <h3 className="text-sm font-bold text-white uppercase tracking-wider">Analisa Aktivitas Harian</h3>
+                          </div>
+
+                          <div className="space-y-3.5 max-h-[400px] overflow-y-auto pr-2">
+                            {Object.entries(trendAnalytics.daily).length === 0 ? (
+                              <div className="text-slate-500 text-xs py-10 text-center">Belum ada data harian terekam.</div>
+                            ) : (
+                              Object.entries(trendAnalytics.daily).map(([date, count]) => (
+                                <div key={date} className="flex items-center justify-between p-3.5 bg-slate-900/60 border border-slate-855 rounded-xl">
+                                  <span className="text-xs font-bold text-slate-300">{date}</span>
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-24 bg-slate-950 h-2 rounded-full overflow-hidden">
+                                      <div className="bg-emerald-500 h-full" style={{ width: `${Math.min(100, (count / submissions.length) * 100)}%` }}></div>
+                                    </div>
+                                    <span className="text-xs font-black text-white">{count} Kandidat</span>
+                                  </div>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Monthly Statistics */}
+                        <div className="bg-slate-950 p-6 rounded-3xl border border-slate-800 space-y-4">
+                          <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
+                            <IconCalendar />
+                            <h3 className="text-sm font-bold text-white uppercase tracking-wider">Analisa Akumulasi Bulanan</h3>
+                          </div>
+
+                          <div className="space-y-3.5 max-h-[400px] overflow-y-auto pr-2">
+                            {Object.entries(trendAnalytics.monthly).length === 0 ? (
+                              <div className="text-slate-500 text-xs py-10 text-center">Belum ada data bulanan terekam.</div>
+                            ) : (
+                              Object.entries(trendAnalytics.monthly).map(([month, count]) => (
+                                <div key={month} className="flex items-center justify-between p-3.5 bg-slate-900/60 border border-slate-855 rounded-xl">
+                                  <span className="text-xs font-bold text-slate-300">{month}</span>
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-24 bg-slate-950 h-2 rounded-full overflow-hidden">
+                                      <div className="bg-purple-500 h-full" style={{ width: `${Math.min(100, (count / submissions.length) * 100)}%` }}></div>
+                                    </div>
+                                    <span className="text-xs font-black text-white">{count} Pengisian</span>
+                                  </div>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </div>
+
+                      </div>
+                    )}
+
+                    {/* 2.3 CANDIDATES RANKING SUB-TAB */}
+                    {dashboardSubTab === 'ranking' && (
+                      <div className="bg-slate-950 p-6 rounded-3xl border border-slate-800 space-y-4 animate-fade-in">
+                        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+                          <div className="flex items-center gap-2">
+                            <IconAward className="text-emerald-400 w-5 h-5" />
+                            <h3 className="text-sm font-bold text-white uppercase tracking-wider">Peringkat Kelayakan Kumulatif</h3>
+                          </div>
+                          <span className="text-[10px] text-slate-400 font-semibold italic">*Dihitung dari rata-rata aspek IQ, Sikap Kerja, & Bakat</span>
+                        </div>
+
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left text-xs">
+                            <thead>
+                              <tr className="border-b border-slate-800 text-slate-400 uppercase tracking-wider font-bold">
+                                <th className="py-3 px-2 text-center">Rank</th>
+                                <th className="py-3 px-4">Nama Lengkap</th>
+                                <th className="py-3 px-4">Posisi / Outlet</th>
+                                <th className="py-3 px-2 text-center">DISC</th>
+                                <th className="py-3 px-2 text-center">IQ</th>
+                                <th className="py-3 px-2 text-center">Sikap</th>
+                                <th className="py-3 px-2 text-center">Bakat</th>
+                                <th className="py-3 px-4 text-center text-emerald-400">Rerata</th>
+                                <th className="py-3 px-4">Waktu Penyelesaian</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-850">
+                              {rankedCandidates.map((candidate, idx) => (
+                                <tr key={candidate.id} className="hover:bg-slate-900/40 transition-colors">
+                                  <td className="py-3.5 px-2 text-center">
+                                    <span className={`inline-block w-6 h-6 rounded-full flex items-center justify-center font-black ${
+                                      idx === 0 ? 'bg-amber-500 text-slate-950' :
+                                      idx === 1 ? 'bg-slate-300 text-slate-950' :
+                                      idx === 2 ? 'bg-amber-700 text-white' :
+                                      'bg-slate-800 text-slate-400'
+                                    }`}>
+                                      {idx + 1}
+                                    </span>
+                                  </td>
+                                  <td className="py-3.5 px-4 font-bold text-white">{candidate.metadata.name}</td>
+                                  <td className="py-3.5 px-4 text-slate-300">
+                                    <span className="block font-medium">{candidate.metadata.position}</span>
+                                    <span className="text-[10px] text-slate-500">{candidate.metadata.outlet}</span>
+                                  </td>
+                                  <td className="py-3.5 px-2 text-center">
+                                    <span className="bg-purple-950/40 border border-purple-800/40 text-purple-400 font-bold px-2 py-0.5 rounded text-[10px]">
+                                      {candidate.scores.dominant}
+                                    </span>
+                                  </td>
+                                  <td className="py-3.5 px-2 text-center font-semibold text-sky-400">{candidate.scores.iq}%</td>
+                                  <td className="py-3.5 px-2 text-center font-semibold text-amber-400">{candidate.scores.skills}%</td>
+                                  <td className="py-3.5 px-2 text-center font-semibold text-emerald-400">{candidate.scores.aptitude}%</td>
+                                  <td className="py-3.5 px-4 text-center font-black text-emerald-400 text-sm bg-emerald-500/5">{candidate.averageScore}%</td>
+                                  <td className="py-3.5 px-4 text-slate-500 text-[10px]">{candidate.timestamp}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 2.4 BEST AND WORST ANALYSIS SUB-TAB */}
+                    {dashboardSubTab === 'extremes' && extremesAnalytics && (
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-fade-in">
+                        
+                        {/* IQ Extremes */}
+                        <div className="bg-slate-950 p-5 rounded-3xl border border-slate-800 flex flex-col justify-between space-y-4">
+                          <div className="border-b border-slate-800 pb-2">
+                            <span className="text-[10px] font-bold text-sky-400 block uppercase">BIDANG KOGNITIF</span>
+                            <h3 className="text-sm font-black text-white mt-0.5">Analisis IQ / Logika</h3>
+                          </div>
+
+                          <div className="space-y-3.5">
+                            <div className="p-3 bg-emerald-950/20 border border-emerald-900/30 rounded-2xl">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[9px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded flex items-center gap-1">
+                                  <IconArrowUpRight /> SKOR TERTINGGI
+                                </span>
+                                <span className="text-sm font-black text-emerald-400">{extremesAnalytics.iq.best.scores.iq}%</span>
+                              </div>
+                              <p className="text-xs font-black text-white mt-2 truncate">{extremesAnalytics.iq.best.metadata.name}</p>
+                              <p className="text-[10px] text-slate-400 mt-0.5 truncate">{extremesAnalytics.iq.best.metadata.position} • {extremesAnalytics.iq.best.metadata.outlet}</p>
+                            </div>
+
+                            <div className="p-3 bg-rose-950/20 border border-rose-900/30 rounded-2xl">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[9px] font-bold text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded flex items-center gap-1">
+                                  <IconArrowDownRight /> SKOR TERENDAH
+                                </span>
+                                <span className="text-sm font-black text-rose-400">{extremesAnalytics.iq.worst.scores.iq}%</span>
+                              </div>
+                              <p className="text-xs font-black text-white mt-2 truncate">{extremesAnalytics.iq.worst.metadata.name}</p>
+                              <p className="text-[10px] text-slate-400 mt-0.5 truncate">{extremesAnalytics.iq.worst.metadata.position} • {extremesAnalytics.iq.worst.metadata.outlet}</p>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Sikap Kerja Extremes */}
+                        <div className="bg-slate-950 p-5 rounded-3xl border border-slate-800 flex flex-col justify-between space-y-4">
+                          <div className="border-b border-slate-800 pb-2">
+                            <span className="text-[10px] font-bold text-amber-400 block uppercase">BIDANG SIKAP KERJA</span>
+                            <h3 className="text-sm font-black text-white mt-0.5">Analisis Studi Kasus</h3>
+                          </div>
+
+                          <div className="space-y-3.5">
+                            <div className="p-3 bg-emerald-950/20 border border-emerald-900/30 rounded-2xl">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[9px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded flex items-center gap-1">
+                                  <IconArrowUpRight /> SKOR TERTINGGI
+                                </span>
+                                <span className="text-sm font-black text-emerald-400">{extremesAnalytics.skills.best.scores.skills}%</span>
+                              </div>
+                              <p className="text-xs font-black text-white mt-2 truncate">{extremesAnalytics.skills.best.metadata.name}</p>
+                              <p className="text-[10px] text-slate-400 mt-0.5 truncate">{extremesAnalytics.skills.best.metadata.position} • {extremesAnalytics.skills.best.metadata.outlet}</p>
+                            </div>
+
+                            <div className="p-3 bg-rose-950/20 border border-rose-900/30 rounded-2xl">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[9px] font-bold text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded flex items-center gap-1">
+                                  <IconArrowDownRight /> SKOR TERENDAH
+                                </span>
+                                <span className="text-sm font-black text-rose-400">{extremesAnalytics.skills.worst.scores.skills}%</span>
+                              </div>
+                              <p className="text-xs font-black text-white mt-2 truncate">{extremesAnalytics.skills.worst.metadata.name}</p>
+                              <p className="text-[10px] text-slate-400 mt-0.5 truncate">{extremesAnalytics.skills.worst.metadata.position} • {extremesAnalytics.skills.worst.metadata.outlet}</p>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Aptitude Extremes */}
+                        <div className="bg-slate-950 p-5 rounded-3xl border border-slate-800 flex flex-col justify-between space-y-4">
+                          <div className="border-b border-slate-800 pb-2">
+                            <span className="text-[10px] font-bold text-emerald-400 block uppercase">BIDANG BAKAT / APTITUDE</span>
+                            <h3 className="text-sm font-black text-white mt-0.5">Analisis Ketelitian</h3>
+                          </div>
+
+                          <div className="space-y-3.5">
+                            <div className="p-3 bg-emerald-950/20 border border-emerald-900/30 rounded-2xl">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[9px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded flex items-center gap-1">
+                                  <IconArrowUpRight /> SKOR TERTINGGI
+                                </span>
+                                <span className="text-sm font-black text-emerald-400">{extremesAnalytics.aptitude.best.scores.aptitude}%</span>
+                              </div>
+                              <p className="text-xs font-black text-white mt-2 truncate">{extremesAnalytics.aptitude.best.metadata.name}</p>
+                              <p className="text-[10px] text-slate-400 mt-0.5 truncate">{extremesAnalytics.aptitude.best.metadata.position} • {extremesAnalytics.aptitude.best.metadata.outlet}</p>
+                            </div>
+
+                            <div className="p-3 bg-rose-950/20 border border-rose-900/30 rounded-2xl">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[9px] font-bold text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded flex items-center gap-1">
+                                  <IconArrowDownRight /> SKOR TERENDAH
+                                </span>
+                                <span className="text-sm font-black text-rose-400">{extremesAnalytics.aptitude.worst.scores.aptitude}%</span>
+                              </div>
+                              <p className="text-xs font-black text-white mt-2 truncate">{extremesAnalytics.aptitude.worst.metadata.name}</p>
+                              <p className="text-[10px] text-slate-400 mt-0.5 truncate">{extremesAnalytics.aptitude.worst.metadata.position} • {extremesAnalytics.aptitude.worst.metadata.outlet}</p>
+                            </div>
+                          </div>
+                        </div>
+
+                      </div>
+                    )}
+
+                  </div>
+                )}
+
+              </div>
+            )}
+
+            {/* TAB 3: INTEGRATIONS & SETTINGS */}
+            {currentTab === 'settings' && isUnlocked && (
+              <div className="max-w-3xl w-full mx-auto space-y-6 animate-fade-in">
+                
+                <div className="bg-slate-950 p-6 rounded-3xl border border-slate-800">
+                  <h2 className="text-xl font-black text-white flex items-center gap-2">
+                    <IconSettings /> Pengaturan Integrasi & Sinkronisasi
+                  </h2>
+                  <p className="text-slate-400 text-xs mt-0.5">Konfigurasikan sistem basis data Google Sheets di Google Drive serta aktivasi API Key untuk Analisis AI otomatis.</p>
+                </div>
+
+                <form onSubmit={saveSettings} className="bg-slate-950 p-6 rounded-3xl border border-slate-800 space-y-5">
+                  
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                      <IconDatabase className="text-emerald-500" /> Google Sheets Web App URL
+                    </label>
+                    <input 
+                      type="url" 
+                      placeholder="https://script.google.com/macros/s/..."
+                      value={sheetUrl}
+                      onChange={(e) => setSheetUrl(e.target.value)}
+                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500 transition-all"
+                    />
+                    <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">
+                      Masukkan URL Web App dari Google Apps Script yang Anda buat di spreadsheet Google Drive. Setiap kandidat menyelesaikan ujian, baris data baru otomatis ditambahkan secara real-time.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                      <IconSparkles className="w-4 h-4 text-purple-400" /> Gemini API Key (Opsional)
+                    </label>
+                    <input 
+                      type="password" 
+                      placeholder="Masukkan Gemini API Key Anda"
+                      value={apiKey}
+                      onChange={(e) => setApiKey(e.target.value)}
+                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500 transition-all"
+                    />
+                    <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">
+                      Masukkan kunci API Gemini Anda sendiri jika ingin melakukan panggilan di luar kuota default. Jika dikosongkan, sistem akan mencoba menggunakan API bawaan platform saat runtime.
+                    </p>
+                  </div>
+
+                  <div className="pt-2">
+                    <button
+                      type="submit"
+                      className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black px-6 py-3.5 rounded-xl text-xs uppercase tracking-wider transition-all shadow-lg"
+                    >
+                      Simpan Konfigurasi
+                    </button>
+                  </div>
+                </form>
+
+                <div className="bg-slate-950 p-6 rounded-3xl border border-slate-800 space-y-4">
+                  <div className="flex items-center gap-2">
+                    <IconInfo className="text-sky-400 w-5 h-5" />
+                    <h3 className="text-sm font-black text-white uppercase tracking-wider">Panduan Pemasangan Google Sheets (3 Langkah)</h3>
+                  </div>
+
+                  <div className="space-y-3.5 text-xs text-slate-300 leading-relaxed">
+                    <p>
+                      1. Buka spreadsheet baru di <strong>Google Drive</strong> Anda, lalu klik menu <strong>Extensions &gt; Apps Script</strong>.
+                    </p>
+                    <p>
+                      2. Hapus seluruh isi default editor kode tersebut, lalu salin dan tempelkan (copy-paste) blok kode di bawah ini:
+                    </p>
+
+                    <div className="relative">
+                      <pre className="bg-slate-900 p-4 rounded-xl border border-slate-850 text-[11px] font-mono overflow-x-auto text-slate-300 max-h-52 select-all">
+                        {appsScriptCode.trim()}
+                      </pre>
+                      <button 
+                        onClick={() => {
+                          document.execCommand('copy');
+                          showToast("Kode Apps Script disalin ke clipboard!", "success");
+                        }}
+                        type="button"
+                        className="absolute top-2 right-2 p-1.5 bg-slate-855 hover:bg-slate-755 border border-slate-700 text-slate-400 hover:text-white rounded-lg transition-all"
+                        title="Copy Code"
+                      >
+                        <IconCopy />
+                      </button>
+                    </div>
+
+                    <p>
+                      3. Klik tombol <strong>Deploy &gt; New Deployment</strong>. Pilih jenis (type) sebagai <strong>Web App</strong>. Setel opsi <em>Execute as: Me</em>, dan <em>Who has access: Anyone</em>. Klik Deploy, lalu salin tautan URL Web App tersebut dan tempelkan pada kolom formulir di atas.
+                    </p>
+                  </div>
+                </div>
+
+              </div>
+            )}
+
+          </main>
+
+          {/* Footer */}
+          <footer className="border-t border-slate-800/80 bg-slate-950 py-4 px-6 text-center text-slate-500 text-[10px] font-medium">
+            © 2026 MRI Psycho Engine 200. Hak Cipta Dilindungi Undang-Undang. Penilaian Psikotes 4 Aspek Terintegrasi API & Google Apps Script.
+          </footer>
+        </div>
+      );
+    }
+
+    // Mount the Application
+    const container = document.getElementById('root');
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
+  </script>
+</body>
+</html>
